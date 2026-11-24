@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { createPost } from '../api/posts.api'
 import type { PersonalPost } from '../api/posts.api'
 
@@ -8,8 +9,11 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const VIDEO_TYPES = ['video/mp4', 'video/webm']
 const MIB = 1024 * 1024
 
-export function PersonalPostComposer({ onPublish }: { onPublish: (post: PersonalPost) => void }) {
-  const { t } = useTranslation('social')
+export function PersonalPostComposer({ onPublish, showProfileLink = false }: {
+  onPublish?: (post: PersonalPost) => void
+  showProfileLink?: boolean
+}) {
+  const { t } = useTranslation(['social', 'home'])
   const [content, setContent] = useState('')
   const [files, setFiles] = useState<{ id: number; file: File }[]>([])
   const [status, setStatus] = useState<'idle' | 'posting' | 'success' | 'invalid' | 'error'>('idle')
@@ -39,7 +43,7 @@ export function PersonalPostComposer({ onPublish }: { onPublish: (post: Personal
     setStatus('posting')
     try {
       const post = await createPost(content.trim(), files.map(({ file }) => file))
-      onPublish(post)
+      onPublish?.(post)
       setContent('')
       setFiles([])
       setStatus('success')
@@ -76,6 +80,8 @@ export function PersonalPostComposer({ onPublish }: { onPublish: (post: Personal
     {(status === 'invalid' || status === 'error') && <p className="feed-upload-error" role="alert">
       {t(status === 'invalid' ? 'ownPosts.invalid' : 'ownPosts.publishError')}
     </p>}
-    {status === 'success' && <p role="status">{t('ownPosts.posted')}</p>}
+    {status === 'success' && <p role="status">{t('ownPosts.posted')}
+      {showProfileLink && <> <Link className="social-text-link" to="/profile">{t('friendFeed.myPosts', { ns: 'home' })}</Link></>}
+    </p>}
   </form>
 }
