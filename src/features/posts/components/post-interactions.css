@@ -1,0 +1,33 @@
+.post-interaction-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 20px;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-divider);
+}
+
+.post-interaction-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.post-interaction-actions button:not(:disabled):hover,
+.post-interaction-actions button[aria-pressed="true"] {
+  color: var(--color-action);
+  background: var(--color-brand-tint);
+}
+
+.post-interaction-actions button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.post-interaction-error {
+  margin: 4px 20px 12px;
+}

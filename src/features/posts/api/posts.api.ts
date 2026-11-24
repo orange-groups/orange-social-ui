@@ -8,6 +8,7 @@ export type PersonalPost = {
   privacy: 'public' | 'friends' | 'only_me'
   createdAt: string
   reactionCount: number
+  currentUserReaction: 'like' | 'love' | null
   commentCount: number
 }
 
