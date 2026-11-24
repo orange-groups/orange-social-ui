@@ -1,13 +1,16 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { PersonalPost } from '../api/posts.api'
+import { FeedIcon } from '../../feed/components/FeedIcon'
+import { usePostReaction } from '../hooks/usePostReaction'
+import './post-interactions.css'
 
-export function PersonalPostCard({ post, linkAuthor = false, showCounts = false }: {
+export function PersonalPostCard({ post, linkAuthor = false }: {
   post: PersonalPost
   linkAuthor?: boolean
-  showCounts?: boolean
 }) {
   const { t, i18n } = useTranslation(['social', 'home'])
+  const { isLoved, reactionCount, status, toggleLove } = usePostReaction(post)
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   return <article className="feed-card feed-post-card" id={linkAuthor ? `feed-post-${post.id}` : undefined}>
     <header className="feed-person">
@@ -26,9 +29,15 @@ export function PersonalPostCard({ post, linkAuthor = false, showCounts = false 
     {post.media.length > 0 && <div className="feed-media-grid">{post.media.map((media, index) => media.type === 'image'
       ? <img key={media.id} src={media.url} alt={t('ownPosts.image', { number: index + 1 })} loading="lazy" />
       : <video key={media.id} src={media.url} controls preload="metadata" aria-label={t('ownPosts.video')} />)}</div>}
-    {showCounts && <div className="feed-post-stats">
-      <span>{t('friendFeed.reactions', { ns: 'home', count: post.reactionCount })}</span>
+    <div className="feed-post-stats">
+      <span>{t('friendFeed.reactions', { ns: 'home', count: reactionCount })}</span>
       <span>{t('comments', { ns: 'home', count: post.commentCount })}</span>
-    </div>}
+    </div>
+    <div className="post-interaction-actions">
+      <button type="button" aria-pressed={isLoved} disabled={status === 'saving'} onClick={() => void toggleLove()}>
+        <FeedIcon name="heart" />{t('postReactions.love')}
+      </button>
+    </div>
+    {status === 'error' && <p className="post-interaction-error" role="alert">{t('postReactions.error')}</p>}
   </article>
 }
