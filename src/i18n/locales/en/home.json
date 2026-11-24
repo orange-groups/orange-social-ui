@@ -46,6 +46,7 @@
   "public": "Public",
   "following": "Following",
   "forYou": "For you",
+  "friendFeed": { "refresh": "Refresh", "loading": "Loading posts…", "error": "Could not load the feed. Refresh to try again.", "empty": "No posts from friends yet.", "more": "Load more", "moreError": "Could not load more posts.", "retry": "Try again", "myPosts": "Go to my posts", "reactions": "{{count}} reactions", "peopleLoading": "Loading…", "peopleError": "Could not load people.", "noRequests": "No incoming requests.", "noFriends": "No friends yet." },
   "like": "Like",
   "comment": "Comment",
   "react": "React",
