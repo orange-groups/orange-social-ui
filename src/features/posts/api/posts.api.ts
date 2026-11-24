@@ -14,6 +14,10 @@ export type PersonalPost = {
 
 type PostsPage = { items: PersonalPost[]; nextCursor: string | null }
 
+export function getPost(postId: string, signal: AbortSignal) {
+  return apiRequest<PersonalPost>(`/posts/${encodeURIComponent(postId)}`, { signal })
+}
+
 export function getProfilePosts(signal: AbortSignal, cursor?: string, authorId?: string) {
   const query = new URLSearchParams()
   if (authorId) query.set('authorId', authorId)

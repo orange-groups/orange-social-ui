@@ -31,3 +31,19 @@
 .post-interaction-error {
   margin: 4px 20px 12px;
 }
+
+.post-comments-panel { margin: 0 20px; padding: 12px 0 18px; }
+.post-comments-panel ul { padding: 0; list-style: none; }
+.post-comments-panel li { padding: 12px 0; border-bottom: 1px solid var(--color-divider); }
+.post-comments-panel li p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-comments-panel form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
+.post-comments-panel textarea {
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--color-divider);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  resize: vertical;
+}
