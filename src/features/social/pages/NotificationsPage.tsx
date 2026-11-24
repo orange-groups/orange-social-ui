@@ -31,7 +31,8 @@ export function NotificationsPage() {
           : type === 'post_commented' ? 'comment' : null
         const message = key && actor ? t(`notificationInbox.${key}`, { name: actor.fullName }) : item.content
         const href = target?.type === 'friend_request' ? '/friends'
-          : target?.type === 'user' ? `/profile/${encodeURIComponent(target.id)}` : null
+          : target?.type === 'user' ? `/profile/${encodeURIComponent(target.id)}`
+          : target?.type === 'post' ? `/posts/${encodeURIComponent(target.id)}` : null
         return <li className={item.isRead ? '' : 'unread'} key={item.id}>
           <span className="social-notice-dot" aria-hidden="true" />
           <div>
