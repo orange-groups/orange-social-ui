@@ -46,6 +46,7 @@
   "public": "Công khai",
   "following": "Đang theo dõi",
   "forYou": "Dành cho bạn",
+  "friendFeed": { "refresh": "Làm mới", "loading": "Đang tải bài viết…", "error": "Không tải được bảng tin. Làm mới để thử lại.", "empty": "Bạn bè chưa có bài viết nào.", "more": "Xem thêm", "moreError": "Không tải được bài viết tiếp theo.", "retry": "Thử lại", "myPosts": "Đến Bài viết của tôi", "reactions": "{{count}} cảm xúc", "peopleLoading": "Đang tải…", "peopleError": "Không tải được danh sách.", "noRequests": "Chưa có lời mời mới.", "noFriends": "Chưa có bạn bè." },
   "like": "Thích",
   "comment": "Bình luận",
   "react": "Cảm xúc",

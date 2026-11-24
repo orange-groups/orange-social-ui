@@ -2,11 +2,13 @@ import { apiRequest } from '../../../lib/api-client'
 
 export type PersonalPost = {
   id: string
-  author: { fullName: string; avatarUrl: string | null }
+  author: { id: string; fullName: string; avatarUrl: string | null }
   content: string | null
   media: { id: string; type: 'image' | 'video'; url: string }[]
   privacy: 'public' | 'friends' | 'only_me'
   createdAt: string
+  reactionCount: number
+  commentCount: number
 }
 
 type PostsPage = { items: PersonalPost[]; nextCursor: string | null }
