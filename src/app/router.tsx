@@ -11,6 +11,7 @@ import { PublicProfilePage } from '../features/social/pages/PublicProfilePage'
 import { FriendsPage } from '../features/social/pages/FriendsPage'
 import { NotificationsPage } from '../features/social/pages/NotificationsPage'
 import { UserSearchPage } from '../features/users'
+import { PostDetailPage } from '../features/posts'
 import { FeedPostsProvider } from '../features/feed/FeedPostsContext'
 import { AppShell } from '../components/layout/AppShell'
 
@@ -49,6 +50,7 @@ export function AppRouter() {
           <Route path="/profile/:userId" element={<PublicProfilePage />} />
           <Route path="/friends" element={<FriendsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/posts/:postId" element={<PostDetailPage />} />
         </Route>
       </Route>
       <Route element={<GuestRoute />}>
