@@ -19,7 +19,7 @@ export function FriendsFeed() {
         <FeedIcon name="friends" /><h3>{t('friendFeed.empty')}</h3>
         <Link className="feed-side-link" to="/friends">{t('manageFriends')}</Link>
       </div>}
-      {state.page.items.map(post => <PersonalPostCard key={post.id} post={post} linkAuthor showCounts />)}
+      {state.page.items.map(post => <PersonalPostCard key={post.id} post={post} linkAuthor />)}
       {more === 'error' && <p role="alert">{t('friendFeed.moreError')}</p>}
       {state.page.nextCursor && <button className="feed-primary" type="button" disabled={more === 'loading'} onClick={() => void loadMore()}>
         {t(more === 'loading' ? 'friendFeed.loading' : more === 'error' ? 'friendFeed.retry' : 'friendFeed.more')}
