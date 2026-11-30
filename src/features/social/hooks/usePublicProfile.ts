@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useRelationshipRevision } from '../../friends'
 import { ApiError } from '../../../lib/api-client'
-import type { FriendRelationship } from '../../friends'
 import { getPublicProfile } from '../api/profile.api'
 import type { PublicProfile } from '../api/profile.api'
 
@@ -8,32 +8,33 @@ type ProfileState = { status: 'loading' | 'notFound' | 'error' }
   | { status: 'loaded'; profile: PublicProfile }
 
 export function usePublicProfile(userId: string) {
+  const revision = useRelationshipRevision()
+  const requestKey = `${userId}:${revision}`
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const [state, setState] = useState<ProfileState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
     void getPublicProfile(userId, controller.signal).then(
-      profile => { if (!controller.signal.aborted) setState({ status: 'loaded', profile }) },
+      profile => {
+        if (controller.signal.aborted) return
+        setState({ status: 'loaded', profile })
+        setLoadedKey(requestKey)
+      },
       error => {
         if (controller.signal.aborted) return
+        setLoadedKey(requestKey)
         setState({ status: error instanceof ApiError && [400, 404].includes(error.status) ? 'notFound' : 'error' })
       },
     )
     return () => controller.abort()
-  }, [userId, attempt])
+  }, [userId, attempt, requestKey])
 
   function retry() {
     setState({ status: 'loading' })
     setAttempt(current => current + 1)
   }
 
-  function updateRelationship(relationship: FriendRelationship) {
-    setState(current => current.status === 'loaded'
-      ? { ...current, profile: { ...current.profile, relationship } }
-      : current)
-    if (relationship.status === 'friends') setAttempt(current => current + 1)
-  }
-
-  return { state, retry, updateRelationship }
+  return { state: loadedKey === requestKey ? state : { status: 'loading' } as const, retry, updateRelationship: retry }
 }

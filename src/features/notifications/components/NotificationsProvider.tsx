@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useRelationshipRevision } from '../../friends'
 import { getAccessToken } from '../../../lib/api-client'
 import { createNotificationsSocket } from '../../../lib/socket'
 import { getUnreadCount } from '../api/notifications.api'
 import { NotificationsContext } from '../notifications-context'
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
+  const relationshipRevision = useRelationshipRevision()
   const [unreadCount, setUnreadCount] = useState<number | null>(null)
   const [revision, setRevision] = useState(0)
   const invalidate = useCallback(() => setRevision(current => current + 1), [])
@@ -17,7 +19,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       () => { /* Keep the last count until the next successful sync. */ },
     )
     return () => controller.abort()
-  }, [revision])
+  }, [revision, relationshipRevision])
 
   useEffect(() => {
     const socket = createNotificationsSocket()
@@ -70,5 +72,5 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }
   }, [invalidate])
 
-  return <NotificationsContext.Provider value={{ unreadCount, revision, invalidate }}>{children}</NotificationsContext.Provider>
+  return <NotificationsContext.Provider value={{ unreadCount, revision: revision + relationshipRevision, invalidate }}>{children}</NotificationsContext.Provider>
 }

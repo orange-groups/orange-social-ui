@@ -23,3 +23,15 @@ export function acceptFriendRequest(requestId: string) {
     method: 'POST',
   })
 }
+
+export function rejectFriendRequest(requestId: string) {
+  return apiRequest<{ requestId: string; status: 'rejected' }>(`/friends/requests/${encodeURIComponent(requestId)}/reject`, {
+    method: 'POST',
+  })
+}
+
+export function removeFriend(userId: string) {
+  return apiRequest<{ userId: string; relationship: 'none' }>(`/friends/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+  })
+}

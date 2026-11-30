@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
+import { FriendRequestActions } from '../../friends'
 import { usePageTitle } from '../../../hooks/usePageTitle'
 import { useUserSearch } from '../hooks/useUserSearch'
 import { isValidUserQuery, normalizeUserQuery } from '../user-search-query'
@@ -39,9 +40,9 @@ function UserSearchResults({ query }: { query: string }) {
             ? <img className="feed-avatar" src={user.avatarUrl} alt="" loading="lazy" />
             : <span className="feed-avatar feed-self" aria-hidden="true">{user.fullName.charAt(0).toUpperCase()}</span>}
           <div><strong>{user.fullName}</strong><small>@{user.username}</small></div>
-          {user.relationship.status !== 'self' && user.relationship.status !== 'none' &&
-            <span className="user-search-relationship">{t(`publicProfile.relationship.${user.relationship.status}`, { ns: 'social' })}</span>}
         </Link>
+        <div className="user-search-actions"><FriendRequestActions receiverId={user.id} relationship={user.relationship}
+          onChange={retry} onStale={retry} /></div>
       </li>)}
     </ul>
     {moreStatus === 'error' && <p role="alert">{t('peopleSearch.error')}</p>}

@@ -3,7 +3,8 @@ import { ApiError } from '../../../lib/api-client'
 import { updateSessionFullName, useSession } from '../../auth'
 import { getPersonalProfile, updatePersonalProfile } from '../api/personal-profile.api'
 import type { PersonalProfile, PersonalProfilePatch } from '../api/personal-profile.api'
-import { updateCover } from '../api/profile.api'
+import { useAccountRequest } from '../../../hooks/useAccountRequest'
+import { updateCover, removeCover } from '../api/profile.api'
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024
 const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -16,6 +17,7 @@ export type PersonalProfileState =
 
 export function usePersonalProfile() {
   const { user } = useSession()
+  const begin = useAccountRequest()
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<PersonalProfileState>({ status: 'loading' })
   const [coverStatus, setCoverStatus] = useState<CoverStatus>('idle')
@@ -29,7 +31,7 @@ export function usePersonalProfile() {
       () => { if (!controller.signal.aborted) setState({ status: 'error' }) },
     )
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, user?.id])
 
   function retry() {
     setState({ status: 'loading' })
@@ -44,27 +46,30 @@ export function usePersonalProfile() {
     if (changes.fullName !== undefined) updateSessionFullName(profile.id, profile.fullName)
   }
 
-  async function saveCover(file: File | undefined) {
-    if (!file || !user || !canUpdateCover || isCoverPending.current) return
-    if (!file.size || file.size > MAX_COVER_BYTES || !COVER_TYPES.includes(file.type)) {
+  async function saveCover(file: File | undefined, remove = false) {
+    if ((!file && !remove) || !user || !canUpdateCover || isCoverPending.current) return
+    if (file && (!file.size || file.size > MAX_COVER_BYTES || !COVER_TYPES.includes(file.type))) {
       setCoverStatus('invalid')
       return
     }
 
+    const request = begin()
     isCoverPending.current = true
     setCoverStatus('uploading')
     try {
-      const { coverUrl } = await updateCover(file)
+      const { coverUrl } = remove ? await removeCover(request.signal) : await updateCover(file!, request.signal)
+      if (!request.isCurrent()) return
       setState(current => current.status === 'loaded' && current.profile.id === user.id
         ? { status: 'loaded', profile: { ...current.profile, coverUrl } }
         : current)
       setCoverStatus('success')
     } catch (error) {
-      setCoverStatus(error instanceof ApiError && [400, 413, 415].includes(error.status) ? 'invalid' : 'error')
+      if (request.isCurrent()) setCoverStatus(error instanceof ApiError && [400, 413, 415].includes(error.status) ? 'invalid' : 'error')
     } finally {
-      isCoverPending.current = false
+      if (request.isCurrent()) isCoverPending.current = false
+      request.finish()
     }
   }
 
-  return { state, retry, save, coverStatus, canUpdateCover, saveCover }
+  return { state, retry, save, coverStatus, canUpdateCover, saveCover, deleteCover: () => saveCover(undefined, true) }
 }

@@ -8,6 +8,7 @@ const links = [
   { to: '/friends', key: 'friends', icon: 'friends' },
   { to: '/profile', key: 'profile', icon: 'friends' },
   { to: '/notifications', key: 'notifications', icon: 'comment' },
+  { to: '/chat', key: 'chat', icon: 'comment' },
   { to: '/saved', key: 'saved', icon: 'save' },
 ] as const
 

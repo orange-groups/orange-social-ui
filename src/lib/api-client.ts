@@ -62,13 +62,7 @@ async function send(path: string, init: RequestInit): Promise<Response> {
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let response = await send(path, init)
-
-  // Access token expired (15 min): get a new one from the refresh cookie once, then retry
-  if (response.status === 401 && refreshHandler && !SESSION_PATHS.includes(path)) {
-    const newAccessToken = await refreshHandler()
-    if (newAccessToken) response = await send(path, init)
-  }
+  const response = await sendAuthenticated(path, init)
 
   const isJson = response.headers.get('content-type')?.includes('application/json')
   const payload: unknown = isJson ? await response.json() : undefined
@@ -91,4 +85,26 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
+}
+
+async function sendAuthenticated(path: string, init: RequestInit): Promise<Response> {
+  let response = await send(path, init)
+
+  // Access token expired (15 min): get a new one from the refresh cookie once, then retry
+  if (response.status === 401 && refreshHandler && !SESSION_PATHS.includes(path)) {
+    const newAccessToken = await refreshHandler()
+    if (newAccessToken) response = await send(path, init)
+  }
+
+  return response
+}
+
+/** Private media must stay on the configured API origin; never send credentials to a provider URL. */
+export async function apiBlobRequest(path: string, signal: AbortSignal): Promise<Blob> {
+  const base = new URL(API_BASE_URL || '/', window.location.origin)
+  const url = new URL(path, `${base.href.replace(/\/$/, '')}/`)
+  if (url.origin !== base.origin) throw new ApiError('Invalid media origin', 400)
+  const response = await sendAuthenticated(url.href, { signal, cache: 'no-store' })
+  if (!response.ok) throw new ApiError('Media is unavailable', response.status)
+  return response.blob()
 }

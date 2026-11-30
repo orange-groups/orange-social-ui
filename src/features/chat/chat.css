@@ -1,0 +1,12 @@
+.chat-columns { display:grid; grid-template-columns:minmax(160px, 1fr) minmax(0, 2fr); gap:20px }
+.chat-columns nav { min-width:0; display:flex; flex-direction:column; gap:8px }
+.chat-conversation { display:flex; flex-direction:column; gap:4px; padding:12px; text-align:start; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); color:inherit; cursor:pointer }
+.chat-conversation[aria-pressed=true] { outline:2px solid var(--color-brand) }
+.chat-conversation span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100% }
+.chat-history { height:400px; overflow:auto; overscroll-behavior:contain; border-block:1px solid var(--color-border); padding:12px }
+.chat-history ol { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px }
+.chat-history li { max-width:90%; align-self:flex-start; padding:10px; border:1px solid var(--color-border); border-radius:12px }
+.chat-history .chat-own { align-self:flex-end; background:var(--color-brand-tint) }
+.chat-history p { white-space:pre-wrap; overflow-wrap:anywhere; margin:0 0 5px }
+.chat-thread textarea { display:block; width:100%; min-height:70px; resize:vertical; background:var(--color-surface); color:inherit; border:1px solid var(--color-border); border-radius:10px; padding:10px }
+@media(max-width:640px) { .chat-columns { grid-template-columns:1fr }.chat-columns nav { max-height:220px; overflow:auto } }
