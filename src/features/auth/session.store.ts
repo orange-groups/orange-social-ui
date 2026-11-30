@@ -24,7 +24,7 @@ export function setSession(session: { accessToken: string; user: AuthUser }): vo
   update({ status: 'authenticated', user: session.user })
 }
 
-export function updateSessionAvatar(userId: string, avatarUrl: string): void {
+export function updateSessionAvatar(userId: string, avatarUrl: string | null): void {
   if (state.status !== 'authenticated' || state.user?.id !== userId) return
   update({ ...state, user: { ...state.user, avatarUrl } })
 }
@@ -47,11 +47,11 @@ export function getSession(): SessionState {
   return state
 }
 
-function subscribe(listener: () => void) {
+export function subscribeSession(listener: () => void) {
   listeners.add(listener)
   return () => { listeners.delete(listener) }
 }
 
 export function useSession(): SessionState {
-  return useSyncExternalStore(subscribe, getSession)
+  return useSyncExternalStore(subscribeSession, getSession)
 }

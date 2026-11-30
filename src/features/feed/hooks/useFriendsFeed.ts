@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { useRelationshipRevision } from '../../friends'
 import { getFriendsFeed } from '../api/feed.api'
 
 type FeedState = { status: 'loading' | 'error' }
   | { status: 'ready'; page: Awaited<ReturnType<typeof getFriendsFeed>> }
 
 export function useFriendsFeed() {
+  const revision = useRelationshipRevision()
+  const [loadedRevision, setLoadedRevision] = useState(-1)
   const [state, setState] = useState<FeedState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [more, setMore] = useState<'idle' | 'loading' | 'error'>('idle')
@@ -14,12 +17,22 @@ export function useFriendsFeed() {
   useEffect(() => {
     const controller = new AbortController()
     request.current = controller
+    pendingPage.current = null
     void getFriendsFeed(controller.signal).then(
-      page => { if (!controller.signal.aborted) setState({ status: 'ready', page }) },
-      () => { if (!controller.signal.aborted) setState({ status: 'error' }) },
+      page => {
+        if (controller.signal.aborted) return
+        setState({ status: 'ready', page })
+        setLoadedRevision(revision)
+        setMore('idle')
+      },
+      () => {
+        if (controller.signal.aborted) return
+        setState({ status: 'error' })
+        setLoadedRevision(revision)
+      },
     )
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, revision])
 
   function refresh() {
     request.current?.abort()
@@ -31,7 +44,7 @@ export function useFriendsFeed() {
 
   async function loadMore() {
     const controller = request.current
-    if (!controller || controller.signal.aborted || pendingPage.current || state.status !== 'ready' || !state.page.nextCursor) return
+    if (!controller || controller.signal.aborted || loadedRevision !== revision || pendingPage.current || state.status !== 'ready' || !state.page.nextCursor) return
     const cursor = state.page.nextCursor
     pendingPage.current = controller
     setMore('loading')
@@ -51,5 +64,5 @@ export function useFriendsFeed() {
     }
   }
 
-  return { state, refresh, loadMore, more }
+  return { state: loadedRevision === revision ? state : { status: 'loading' } as const, refresh, loadMore, more }
 }

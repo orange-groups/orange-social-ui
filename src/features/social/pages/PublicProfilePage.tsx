@@ -55,6 +55,7 @@ function PublicProfileView({ userId }: { userId: string }) {
           </div>
           <div className="social-upload-actions">
             <span>{t('publicProfile.friendCount', { count: profile.friendCount })}</span>
+            {profile.relationship.status !== 'self' && <Link to={`/chat?with=${encodeURIComponent(profile.id)}`} className="social-text-link">{t('chat.open')}</Link>}
             <FriendRequestActions receiverId={profile.id} relationship={profile.relationship} onChange={updateRelationship} onStale={retry} />
             {profile.relationship.status === 'self' && <Link to="/profile" className="social-text-link">{t('publicProfile.back')}</Link>}
           </div>
