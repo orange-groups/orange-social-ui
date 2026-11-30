@@ -13,9 +13,9 @@ export function ProfilePage() {
   usePageTitle(t('profile.title'))
   const {
     state: personalProfile, retry: retryPersonalProfile, save: savePersonalProfile,
-    coverStatus, canUpdateCover, saveCover,
+    coverStatus, canUpdateCover, saveCover, deleteCover,
   } = usePersonalProfile()
-  const { user, status, handleAvatar } = useUpdateAvatar()
+  const { user, status, handleAvatar, deleteAvatar } = useUpdateAvatar()
   const coverUrl = personalProfile.status === 'loaded' ? personalProfile.profile.coverUrl : null
   return <SocialLayout title={t('profile.title')}>
     <div className="social-stack">
@@ -30,6 +30,8 @@ export function ProfilePage() {
           </div>
         </div>
         <div className="social-upload-actions">
+          <button type="button" disabled={!user?.avatarUrl || status === 'uploading'} onClick={() => { if (window.confirm(t('media.confirmRemove'))) void deleteAvatar() }}>{t('media.deleteAvatar')}</button>
+          <button type="button" disabled={!coverUrl || coverStatus === 'uploading'} onClick={() => { if (window.confirm(t('media.confirmRemove'))) void deleteCover() }}>{t('media.deleteCover')}</button>
           <label>
             {t('profile.changeAvatar')}
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={status === 'uploading' || !user}
