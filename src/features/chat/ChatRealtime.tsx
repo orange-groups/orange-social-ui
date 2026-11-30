@@ -1,0 +1,36 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { io } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
+import { API_BASE_URL, getAccessToken } from '../../lib/api-client'
+import { getSession, subscribeSession } from '../auth/session.store'
+
+import { ChatContext as Context } from './chat-context'
+import type { Typing } from './chat-context'
+export function ChatRealtimeProvider({ children }: { children: ReactNode }) {
+  const [revision, setRevision] = useState(0), [connected, setConnected] = useState(false), [typing, setTyping] = useState<Typing | null>(null)
+  const socket = useRef<Socket | null>(null)
+  useEffect(() => {
+    const account = getSession().user?.id
+    const origin = new URL(API_BASE_URL || '/', window.location.origin).origin
+    const client = io(`${origin}/chat`, { transports: ['websocket'], autoConnect: false, auth: callback => callback({ token: getAccessToken() }) })
+    socket.current = client
+    let token = getAccessToken()
+    const changed = () => setRevision(value => value + 1)
+    const online = () => { setConnected(true); changed() }
+    const offline = () => { setConnected(false); setTyping(null) }
+    const typed = (value: Typing) => setTyping(value)
+    client.on('connect', online); client.on('disconnect', offline); client.on('connect_error', offline)
+    client.on('chat:changed', changed); client.on('chat:typing', typed)
+    client.connect()
+    const unsubscribe = subscribeSession(() => {
+      if (getSession().user?.id !== account) { client.disconnect(); return }
+      if (token !== getAccessToken()) { token = getAccessToken(); client.disconnect().connect() }
+    })
+    const poll = window.setInterval(() => { if (document.visibilityState === 'visible') changed() }, 10000)
+    const visibility = () => { if (document.visibilityState === 'visible') { if (!client.connected) client.connect(); changed() } }
+    document.addEventListener('visibilitychange', visibility)
+    return () => { unsubscribe(); clearInterval(poll); document.removeEventListener('visibilitychange', visibility); client.removeAllListeners(); client.disconnect(); socket.current = null }
+  }, [])
+  return <Context.Provider value={{ revision, connected, typing, changed: () => setRevision(value => value + 1), emitTyping: (receiverId, isTyping) => { socket.current?.emit('chat:typing', { receiverId, isTyping }) }, presence: (userId, callback) => { socket.current?.timeout(3000).emit('chat:presence', { userId }, (error: Error | null, result: { userId: string; online: boolean }) => { if (!error && result?.userId === userId) callback(result.online) }) } }}>{children}</Context.Provider>
+}
