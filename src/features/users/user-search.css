@@ -8,3 +8,5 @@
 .user-search-result:hover { background:var(--color-background); }
 .user-search-result:focus-visible { outline:2px solid var(--color-action); outline-offset:-2px; }
 .user-search-relationship { margin-left:auto; color:var(--color-muted); font-size:11px; text-align:right; }
+
+.user-search-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:0 16px 16px; }

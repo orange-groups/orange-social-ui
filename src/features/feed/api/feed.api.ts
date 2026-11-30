@@ -7,3 +7,11 @@ export function getFriendsFeed(signal: AbortSignal, cursor?: string) {
   const query = cursor ? `?${new URLSearchParams({ cursor })}` : ''
   return apiRequest<FeedPage>(`/feed${query}`, { signal })
 }
+
+export type RankedFeedPage = FeedPage & { mode: 'ranked' | 'fallback'; expiresAt: string }
+export function getRecommendedFeed(signal: AbortSignal, cursor?: string) {
+  return apiRequest<RankedFeedPage>(`/feed/recommended${cursor ? `?${new URLSearchParams({ cursor })}` : ''}`, { signal })
+}
+export function hideRecommendation(postId: string, hidden: boolean, signal: AbortSignal) {
+  return apiRequest<{ postId: string; hidden: boolean }>(`/feed/hidden/${encodeURIComponent(postId)}`, { method: hidden ? 'PUT' : 'DELETE', signal })
+}
