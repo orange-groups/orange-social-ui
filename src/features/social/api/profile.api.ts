@@ -1,5 +1,6 @@
 import { apiRequest } from '../../../lib/api-client'
 import type { FriendRelationship } from '../../friends'
+import { uploadAsset } from '../../media/media.api'
 
 export type PublicProfile = {
   id: string
@@ -17,16 +18,26 @@ export function getPublicProfile(userId: string, signal: AbortSignal) {
   return apiRequest<PublicProfile>(`/profile/${encodeURIComponent(userId)}`, { signal })
 }
 
-export function updateAvatar(file: File, signal?: AbortSignal) {
-  const body = new FormData()
-  body.append('file', file)
-  return apiRequest<{ avatarUrl: string }>('/profile/me/avatar', { method: 'POST', body, signal })
+// Reusing the same selected File retries the same reservation without persisting signatures.
+const imageRequestIds = new WeakMap<File, Partial<Record<'avatar' | 'cover', string>>>()
+
+async function uploadProfileImage(file: File, purpose: 'avatar' | 'cover', signal: AbortSignal) {
+  let ids = imageRequestIds.get(file)
+  if (!ids) { ids = {}; imageRequestIds.set(file, ids) }
+  const requestId = ids[purpose] ??= crypto.randomUUID()
+  const asset = await uploadAsset(file, purpose, requestId, signal)
+  signal.throwIfAborted()
+  return asset.id
 }
 
-export function updateCover(file: File, signal?: AbortSignal) {
-  const body = new FormData()
-  body.append('file', file)
-  return apiRequest<{ coverUrl: string }>('/profile/me/cover', { method: 'POST', body, signal })
+export async function updateAvatar(file: File, signal: AbortSignal = new AbortController().signal) {
+  const assetId = await uploadProfileImage(file, 'avatar', signal)
+  return apiRequest<{ avatarUrl: string }>('/profile/me/avatar', { method: 'POST', body: JSON.stringify({ assetId }), signal })
+}
+
+export async function updateCover(file: File, signal: AbortSignal = new AbortController().signal) {
+  const assetId = await uploadProfileImage(file, 'cover', signal)
+  return apiRequest<{ coverUrl: string }>('/profile/me/cover', { method: 'POST', body: JSON.stringify({ assetId }), signal })
 }
 
 export function removeAvatar(signal: AbortSignal) {
