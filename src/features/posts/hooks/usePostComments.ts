@@ -1,3 +1,6 @@
+import { useAccountRequest } from '../../../hooks/useAccountRequest'
+import { usePrivateDraft } from '../../../hooks/usePrivateDraft'
+import { patchPostSnapshot } from '../post-state'
 import { useEffect, useRef, useState } from 'react'
 import { createPostComment, getPostComments } from '../api/post-comments.api'
 import type { PostComment } from '../api/post-comments.api'
@@ -18,13 +21,14 @@ function newRequestId() {
 export function usePostComments(post: PersonalPost, isOpen: boolean) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = usePrivateDraft(`comment:${post.id}`, '')
   const [sendStatus, setSendStatus] = useState<'idle' | 'sending' | 'error'>('idle')
   const [moreStatus, setMoreStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [localCount, setLocalCount] = useState<{ source: PersonalPost; count: number }>()
   const controllerRef = useRef<AbortController | null>(null)
   const moreRef = useRef<AbortController | null>(null)
   const pending = useRef(false)
+  const begin = useAccountRequest()
   const requestId = useRef<string | null>(null)
 
   useEffect(() => {
@@ -76,25 +80,29 @@ export function usePostComments(post: PersonalPost, isOpen: boolean) {
 
   async function send() {
     if (state.status !== 'ready' || !draft.trim() || pending.current) return
+    const request = begin()
     pending.current = true
     setSendStatus('sending')
     try {
       const id = requestId.current ??= newRequestId()
-      const { comment, commentCount } = await createPostComment(post.id, id, draft.trim())
+      const { comment, commentCount } = await createPostComment(post.id, id, draft.trim(), undefined, request.signal)
+      if (!request.isCurrent() || !request.userId) return
+      patchPostSnapshot(post, { commentCount }, request.userId)
       setLocalCount({ source: post, count: commentCount })
       setState(current => current.status === 'ready'
         ? { ...current, items: [comment, ...current.items.filter(item => item.id !== comment.id)] }
         : current)
       changeDraft('')
     } catch {
-      setSendStatus('error')
+      if (request.isCurrent()) setSendStatus('error')
     } finally {
-      pending.current = false
+      if (request.isCurrent()) pending.current = false
+      request.finish()
     }
   }
 
   return {
-    state, draft, changeDraft, sendStatus, send, retry, loadMore, moreStatus,
+    post, state, draft, changeDraft, sendStatus, send, retry, loadMore, moreStatus,
     commentCount: localCount?.source === post ? localCount.count : post.commentCount,
   }
 }

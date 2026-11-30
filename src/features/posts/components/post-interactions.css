@@ -47,3 +47,24 @@
   color: var(--color-text);
   resize: vertical;
 }
+
+.post-editor { padding:16px; display:grid; gap:12px; }
+.post-editor label { display:grid; gap:8px; }
+.post-editor textarea,.post-editor select { width:100%; max-width:100%; padding:10px; border:1px solid var(--color-border); background:var(--color-surface); color:var(--color-text); border-radius:8px; }
+
+.saved-search { padding:16px; display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.saved-search label { display:grid; gap:8px; flex:1; }
+.saved-search input { min-width:0; padding:10px; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border); border-radius:8px; }
+
+.comment-replies { margin-left:24px; padding-left:12px; border-left:2px solid var(--color-border); }
+.comment-reply-label { display:block; color:var(--color-muted); }
+.comment-thread,.comment-row,.reply-composer { min-width:0; overflow-wrap:anywhere; }
+.comment-row textarea,.reply-composer textarea { width:100%; padding:10px; border:1px solid var(--color-border); border-radius:8px; background:var(--color-surface); color:var(--color-text); }
+.reply-composer label { display:grid; gap:8px; }
+@media(max-width:600px) { .comment-replies { margin-left:8px; padding-left:8px; } }
+
+.attachment-editor { padding:12px 0; }
+.attachment-editor ol { padding-left:20px; }
+.attachment-editor li { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; overflow-wrap:anywhere; }
+.attachment-editor img,.attachment-editor video { width:72px; height:72px; object-fit:cover; border-radius:8px; }
+.attachment-editor button { min-width:44px; min-height:44px; }

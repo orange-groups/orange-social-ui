@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { CommentThread } from './CommentThread'
 import type { usePostComments } from '../hooks/usePostComments'
 
 export function PostCommentsPanel({ panelId, comments }: { panelId: string; comments: ReturnType<typeof usePostComments> }) {
-  const { t, i18n } = useTranslation('social')
+  const { t } = useTranslation('social')
   const { state, draft, changeDraft, sendStatus, send, retry, loadMore, moreStatus } = comments
-  const format = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   return <section className="post-comments-panel" id={panelId} aria-label={t('postComments.title')}>
     {state.status === 'loading' && <p role="status">{t('postComments.loading')}</p>}
     {state.status === 'error' && <>
@@ -23,16 +22,7 @@ export function PostCommentsPanel({ panelId, comments }: { panelId: string; comm
       </form>
       {sendStatus === 'error' && <p role="alert">{t('postComments.sendError')}</p>}
       {state.items.length === 0 && <p>{t('postComments.empty')}</p>}
-      {state.items.length > 0 && <ul>{state.items.map(comment => <li key={comment.id}>
-        <div className="feed-person">
-          {comment.author.avatarUrl
-            ? <img className="feed-avatar" src={comment.author.avatarUrl} alt="" loading="lazy" />
-            : <span className="feed-avatar feed-self" aria-hidden="true">{comment.author.fullName.charAt(0).toUpperCase()}</span>}
-          <div><Link to={`/profile/${encodeURIComponent(comment.author.id)}`}>{comment.author.fullName}</Link>
-            <small><time dateTime={comment.createdAt}>{format.format(new Date(comment.createdAt))}</time></small></div>
-        </div>
-        <p>{comment.content}</p>
-      </li>)}</ul>}
+      {state.items.length > 0 && <ul>{state.items.map(comment => <CommentThread key={comment.id} post={comments.post} root={comment} onRefresh={retry} />)}</ul>}
       {moreStatus === 'error' && <p role="alert">{t('postComments.loadError')}</p>}
       {state.cursor && <button className="feed-primary" type="button" disabled={moreStatus === 'loading'} onClick={() => void loadMore()}>
         {t(moreStatus === 'loading' ? 'postComments.loading' : 'postComments.more')}

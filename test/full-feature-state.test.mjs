@@ -1,0 +1,133 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { loadTs, hooks, deferred, flush } from './support/harness.mjs'
+function runtime() {
+  const driver=hooks(), react={...driver.react,useSyncExternalStore:(_subscribe,snapshot)=>snapshot()}
+  const api=loadTs('src/lib/api-client.ts')
+  const session=loadTs('src/features/auth/session.store.ts',{react,'../../lib/api-client':api})
+  session.setSession({accessToken:'A',user:{id:'A'}})
+  const request=loadTs('src/hooks/useAccountRequest.ts',{react,'../features/auth/session.store':session})
+  const draft=loadTs('src/hooks/usePrivateDraft.ts',{react,'../features/auth/session.store':session})
+  return {driver,react,api,session,request,draft}
+}
+test('post value subscription sees edits/delete/count without changing original props and keeps newest revision',()=>{
+  const env=runtime(),snapshots=[]
+  const react={...env.react,useSyncExternalStore:(_subscribe,snapshot)=>{const value=snapshot();snapshots.push(value);return value}}
+  const state=loadTs('src/features/posts/post-state.ts',{react,'../auth/session.store':env.session})
+  const original={id:'p',revision:1,content:'old',commentCount:0}
+  assert.equal(state.usePostSnapshot(original),original)
+  const edited={...original,revision:2,content:'edited'};state.publishPost(edited,'A')
+  assert.equal(state.usePostSnapshot(original),edited)
+  assert.equal(snapshots.at(-1),edited,'subscription snapshot itself must contain changed post, enabling React Compiler tracking')
+  state.patchPostSnapshot(original,{commentCount:2},'A');assert.equal(state.usePostSnapshot(original).content,'edited');assert.equal(state.usePostSnapshot(original).commentCount,2)
+  state.publishPost({...original,content:'stale'},'A');assert.equal(state.usePostSnapshot(original).content,'edited')
+  state.removePostSnapshot('p','A');assert.equal(state.usePostSnapshot(original),null);assert.equal(snapshots.at(-1),null)
+  env.driver.close()
+})
+test('private comment/chat drafts clear on account switch and stale account setter cannot write current memory',()=>{
+  const env=runtime();let value=env.driver.render(()=>env.draft.usePrivateDraft('chat:B',''))
+  value[1]('A secret draft');value=env.driver.render(()=>env.draft.usePrivateDraft('chat:B',''));assert.equal(value[0],'A secret draft')
+  const oldSetter=value[1];env.session.setSession({accessToken:'B',user:{id:'B'}});oldSetter('late A')
+  value=env.driver.render(()=>env.draft.usePrivateDraft('chat:B',''));assert.equal(value[0],'');env.driver.close()
+})
+test('saved state ignores late initial read after mutation and late mutation after account switch',async()=>{
+  const env=runtime(),initial=deferred(),mutation=deferred()
+  const saved=loadTs('src/features/saved/useSavedPost.ts',{react:env.react,'../../hooks/useAccountRequest':env.request,'../auth/session.store':env.session,'../friends':{useRelationshipRevision:()=>0},'./saved.api':{getSaved:()=>initial.promise,setSaved:()=>mutation.promise}})
+  let current=env.driver.render(()=>saved.useSavedPost({postId:'p',initialSaved:false}));const pending=current.toggle();mutation.resolve({saved:true});await pending
+  initial.resolve({saved:false});await flush();current=env.driver.render(()=>saved.useSavedPost({postId:'p',initialSaved:false}));assert.equal(current.saved,true)
+  env.driver.close()
+  const second=runtime(),late=deferred()
+  const api=loadTs('src/features/saved/useSavedPost.ts',{react:second.react,'../../hooks/useAccountRequest':second.request,'../auth/session.store':second.session,'../friends':{useRelationshipRevision:()=>0},'./saved.api':{getSaved:()=>Promise.resolve({saved:false}),setSaved:()=>late.promise}})
+  let hook=second.driver.render(()=>api.useSavedPost({postId:'p',initialSaved:false}));const changing=hook.toggle();second.session.setSession({accessToken:'B',user:{id:'B'}});late.resolve({saved:true});await changing
+  hook=second.driver.render(()=>api.useSavedPost({postId:'p',initialSaved:false}));assert.equal(hook.saved,false);second.driver.close()
+})
+test('selected chat beyond first ten refreshes by peer, gets read/unfriend state and keeps incoming indication until visible',async()=>{
+  const env=runtime();let relationship=0,remote={id:'old-thread-11',peer:{id:'B'},canSend:true,peerLastReadMessageId:null},incoming=[]
+  const summaries=[],opens=[]
+  const realtime={revision:0,connected:false,presence:()=>{},emitTyping:()=>{},changed:()=>{}}
+  const initialMessage={id:'m1',sequence:1,senderId:'A',conversationId:remote.id,content:'old'}
+  const hook=loadTs('src/features/chat/useChatThread.ts',{react:env.react,'../../hooks/useAccountRequest':env.request,'../../hooks/usePrivateDraft':env.draft,'../friends':{useRelationshipRevision:()=>relationship},'./chat-context':{useChatRealtime:()=>realtime},'./chat.api':{
+    openChat:async peer=>{opens.push(peer);return{conversation:{...remote},canSend:remote.canSend}},
+    conversations:async()=>({items:Array.from({length:10},(_,i)=>({id:`recent-${i}`}))}),
+    messages:async(_id,_signal,options)=>({items:options.after?incoming:[initialMessage],nextCursor:null}),readMessages:async()=>({}),sendMessage:async()=>({}),
+  }},{crypto:{randomUUID},document:{visibilityState:'visible'},window:{setInterval:()=>1},clearInterval:()=>{}}).useChatThread
+  const initial={...remote}
+  const render=()=>env.driver.render(()=>hook(undefined,initial,value=>summaries.push(value)))
+  render();await flush();await flush();let current=render();assert.equal(current.canSend,true);assert.deepEqual(opens,['B'])
+  incoming=[{id:'m2',sequence:2,senderId:'B',conversationId:remote.id,content:'new'}];remote={...remote,canSend:false,peerLastReadMessageId:'m1'};relationship++;realtime.revision++
+  render();await flush();await flush();current=render();assert.equal(current.canSend,false);assert.equal(current.conversation.peerLastReadMessageId,'m1');assert.equal(current.newCount,1);assert.equal(summaries.at(-1).canSend,false)
+  await current.markRead('m1');current=render();assert.equal(current.newCount,1)
+  await current.markRead('m2');current=render();assert.equal(current.newCount,0);assert.deepEqual(opens,['B','B']);env.driver.close()
+})
+test('late chat reconciliation after account switch does not publish private conversation or messages',async()=>{
+  const env=runtime(),opened=deferred(),summaries=[]
+  const hook=loadTs('src/features/chat/useChatThread.ts',{react:env.react,'../../hooks/useAccountRequest':env.request,'../../hooks/usePrivateDraft':env.draft,'../friends':{useRelationshipRevision:()=>0},'./chat-context':{useChatRealtime:()=>({revision:0,connected:false})},'./chat.api':{openChat:()=>opened.promise,messages:async()=>{throw Error('must never request old account history')}}},{document:{visibilityState:'visible'}}).useChatThread
+  const render=()=>env.driver.render(()=>hook('B',undefined,value=>summaries.push(value)))
+  render();env.session.setSession({accessToken:'C',user:{id:'C'}});opened.resolve({conversation:{id:'privateA',peer:{id:'B'}},canSend:true});await flush();await flush()
+  const current=render();assert.equal(current.conversation,null);assert.equal(current.items.length,0);assert.equal(summaries.length,0);env.driver.close()
+})
+
+test('story view starts only after image load in visible focused tab, never owner, and listeners clean up',async()=>{
+  for(const author of ['B','A']) {
+    const env=runtime(),listeners=new Map(),windowListeners=new Map();let visibility='hidden',focused=false,views=0,viewed=0
+    const document={get visibilityState(){return visibility},hasFocus:()=>focused,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}}
+    const window={setInterval:()=>1,setTimeout:()=>2,addEventListener:(name,fn)=>windowListeners.set(name,fn),removeEventListener:(name,fn)=>{if(windowListeners.get(name)===fn)windowListeners.delete(name)}}
+    const jsx=(type,props)=>({type,props})
+    const Viewer=loadTs('src/features/stories/StoryViewer.tsx',{react:{...env.react,useCallback:fn=>fn},'react/jsx-runtime':{jsx,jsxs:jsx},'react-i18next':{useTranslation:()=>({t:key=>key})},'../../hooks/useAccountRequest':env.request,'../../hooks/usePagedResource':{usePagedResource:()=>({})},'../auth':{useSession:env.session.useSession},'../friends':{useRelationshipRevision:()=>0},'../media/ProtectedMedia':{ProtectedMedia:'ProtectedMedia'},'./stories.api':{story:async()=>({id:'story',author:{id:author,fullName:'Author'},mediaUrl:'/media/assets/a/content',createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+60000).toISOString()}),viewStory:async()=>{views++},deleteStory:async()=>{},storyViewers:async()=>({})}},{document,window,clearInterval:()=>{},clearTimeout:()=>{}}).StoryViewer
+    const render=()=>env.driver.render(()=>Viewer({id:'story',onClose:()=>{},onRemoved:()=>{},onViewed:()=>viewed++}))
+    let tree=render();await flush();tree=render();assert.equal(views,0)
+    function find(node){if(!node||typeof node!=='object')return; if(node.type==='ProtectedMedia')return node;for(const child of [node.props?.children].flat(Infinity)){const found=find(child);if(found)return found}}
+    const image=find(tree);assert.ok(image);image.props.onLoad();render();assert.equal(views,0)
+    visibility='visible';listeners.get('visibilitychange')?.();assert.equal(views,0)
+    focused=true;windowListeners.get('focus')?.();await flush();assert.equal(views,author==='A'?0:1);assert.equal(viewed,author==='A'?0:1)
+    windowListeners.get('focus')?.();await flush();assert.equal(views,author==='A'?0:1)
+    env.driver.close();assert.equal(listeners.size,0);assert.equal(windowListeners.size,0)
+  }
+})
+test('recommended page preserves visible items on middle-page errors, requires refresh for expired session and rechecks relations in place',async()=>{
+  const env=runtime();let relation=0,loads=0,failure=500,checks=[]
+  const hook=loadTs('src/features/feed/hooks/useFeedPage.ts',{react:env.react,'../../../lib/api-client':env.api,'../../auth':{useSession:env.session.useSession},'../../friends':{useRelationshipRevision:()=>relation},'../../posts/api/posts.api':{getPost:async id=>{checks.push(id);if(id==='lost')throw new env.api.ApiError('hidden',404);return{id}}},'../api/feed.api':{getRecommendedFeed:async(_signal,cursor)=>{loads++;if(cursor)throw new env.api.ApiError('page failed',failure);return{items:[{id:'keep'},{id:'lost'}],nextCursor:'session:2',hasMore:true,mode:'ranked'}},getFriendsFeed:async()=>{throw Error('wrong feed called')}}},{AbortSignal,setInterval:()=>1,clearInterval:()=>{},document:{visibilityState:'visible'}}).useFeedPage
+  const render=()=>env.driver.render(()=>hook('recommended'))
+  render();await flush();let page=render();assert.equal(page.feedMode,'ranked')
+  await page.loadMore();page=render();assert.equal(page.more,'error');assert.equal(page.items.length,2)
+  failure=409;await page.loadMore();page=render();assert.equal(page.more,'expired');const before=loads;await page.loadMore();assert.equal(loads,before)
+  relation++;render();await flush();await flush();page=render();assert.deepEqual(Array.from(page.items,item=>item.id),['keep']);assert.equal(loads,before);assert.deepEqual(checks,['keep','lost'])
+  page.refresh();render();await flush();page=render();assert.equal(loads,before+1);assert.equal(page.items.length,2);env.driver.close()
+})
+test('actual ChatRealtimeProvider config aligns WebSocket transport, refreshes token, disconnects on switch and cleans listeners',()=>{
+  const env=runtime(),events=new Map(),operations=[],dom=new Map();let options,origin
+  const socket={connected:false,on(name,fn){events.set(name,fn);return this},connect(){operations.push('connect');return this},disconnect(){operations.push('disconnect');return this},removeAllListeners(){events.clear();operations.push('remove');return this}}
+  const jsx=(type,props)=>({type,props})
+  const Provider=loadTs('src/features/chat/ChatRealtime.tsx',{react:env.react,'react/jsx-runtime':{jsx,jsxs:jsx},'socket.io-client':{io:(value,config)=>{origin=value;options=config;return socket}},'../../lib/api-client':{API_BASE_URL:'http://localhost:4330',getAccessToken:env.api.getAccessToken},'../auth/session.store':env.session,'./chat-context':{ChatContext:{Provider:'ChatContext'}}},{window:{location:{origin:'http://localhost:4318'},setInterval:()=>1},document:{visibilityState:'visible',addEventListener:(name,fn)=>dom.set(name,fn),removeEventListener:name=>dom.delete(name)},clearInterval:()=>{}}).ChatRealtimeProvider
+  env.driver.render(()=>Provider({children:null}));assert.equal(origin,'http://localhost:4330/chat');assert.deepEqual(Array.from(options.transports),['websocket'])
+  let auth;options.auth(value=>auth=value);assert.equal(auth.token,'A');env.session.setSession({accessToken:'A2',user:{id:'A'}});assert.deepEqual(operations,['connect','disconnect','connect'])
+  options.auth(value=>auth=value);assert.equal(auth.token,'A2');env.session.setSession({accessToken:'B',user:{id:'B'}});assert.equal(operations.at(-1),'disconnect')
+  env.driver.close();assert.equal(events.size,0);assert.equal(dom.size,0);assert.ok(operations.includes('remove'))
+})
+test('CROSS-08 account-keyed notification provider aborts late unread/list/page responses and removes socket/timer/listeners',async()=>{
+  const env=runtime(),jsx=(type,props,key)=>({type,props,key})
+  const Shell=loadTs('src/components/layout/AppShell.tsx',{'react/jsx-runtime':{jsx,jsxs:jsx},'react-i18next':{useTranslation:()=>({t:key=>key})},'react-router-dom':{Link:'Link',Outlet:'Outlet',useLocation:()=>({pathname:'/notifications',search:''})},'../../features/chat/ChatRealtime':{ChatRealtimeProvider:'Chat'},'../preferences/AppearanceControls':{AppearanceControls:'Appearance'},'./AppSidebar':{AppSidebar:'Sidebar'},'./AppRightRail':{AppRightRail:'Rail'},'../../features/friends':{RelationshipFeedback:'Feedback'},'../../features/auth':{useSession:env.session.useSession},'../../features/users':{UserSearchBar:'Search'},'../../features/notifications':{NotificationsBell:'Bell',NotificationsProvider:'Notifications'},'../../features/feed/feed.css':{},'../../styles/feature-controls.css':{}}).AppShell
+  env.session.setSession({accessToken:'A',user:{id:'A',fullName:'Alice'}});assert.equal(Shell().key,'A')
+  const mount=(old,phase)=>{
+    const driver=hooks(),react={...driver.react,useSyncExternalStore:(_subscribe,snapshot)=>snapshot()},unread=deferred(),initial=deferred(),page=deferred(),signals=[],events=new Map(),dom=new Map();let disconnects=0,cleared=0,context
+    const socket={active:false,connected:false,on(name,fn){events.set(name,fn)},off(name,fn){assert.equal(events.get(name),fn);events.delete(name)},connect(){},disconnect(){disconnects++}}
+    const api={getUnreadCount:signal=>{signals.push(signal);return old?unread.promise:Promise.resolve({unreadCount:0})},getNotifications:(signal,cursor)=>{signals.push(signal);return old?(cursor?page.promise:initial.promise):Promise.resolve({items:[],nextCursor:null})},markNotificationRead:async()=>{},markAllNotificationsRead:async()=>{}}
+    const Provider=loadTs('src/features/notifications/components/NotificationsProvider.tsx',{react,'react/jsx-runtime':{jsx,jsxs:jsx},'../../friends':{useRelationshipRevision:()=>0},'../../../lib/api-client':env.api,'../../../lib/socket':{createNotificationsSocket:()=>socket},'../api/notifications.api':api,'../notifications-context':{NotificationsContext:{Provider:'Context'}}},{window:{setInterval:()=>1,clearInterval:()=>cleared++,addEventListener:(name,fn)=>dom.set(`w:${name}`,fn),removeEventListener:name=>dom.delete(`w:${name}`)},document:{visibilityState:'visible',addEventListener:(name,fn)=>dom.set(name,fn),removeEventListener:name=>dom.delete(name)}}).NotificationsProvider
+    const inbox=loadTs('src/features/notifications/hooks/useNotificationsInbox.ts',{react,'../api/notifications.api':api,'../notifications-context':{useNotifications:()=>context}}).useNotificationsInbox
+    const render=()=>driver.render(()=>{const provider=Provider({children:null});context=provider.props.value;return{provider,list:inbox()}})
+    return{driver,render,unread,initial,page,signals,events,dom,get disconnects(){return disconnects},get cleared(){return cleared},phase}
+  }
+  for(const phase of ['initial','page']){
+    const old=mount(true,phase);old.render()
+    let paging
+    if(phase==='page'){old.initial.resolve({items:[{id:'A-private-notice',content:'Alice secret'}],nextCursor:'next-A'});await flush();const before=old.render();assert.equal(before.list.items.length,1);paging=before.list.loadMore()}
+    env.session.setSession({accessToken:'B',user:{id:'B',fullName:'Bob'}});assert.equal(Shell().key,'B');old.driver.close()
+    assert.ok(old.signals.every(signal=>signal.aborted));assert.equal(old.events.size,0);assert.equal(old.dom.size,0);assert.equal(old.disconnects,1);assert.equal(old.cleared,1)
+    const next=mount(false,phase);next.render();await flush();let current=next.render();assert.equal(current.provider.props.value.unreadCount,0);assert.equal(current.list.items.length,0)
+    old.unread.resolve({unreadCount:99});old.initial.resolve({items:[{id:'A-late',content:'Alice secret'}],nextCursor:null});old.page.resolve({items:[{id:'A-late-page',content:'Alice secret page'}],nextCursor:null});if(paging)await paging;await flush()
+    current=next.render();assert.equal(current.provider.props.value.unreadCount,0);assert.equal(current.list.items.length,0);next.driver.close()
+    env.session.setSession({accessToken:'A',user:{id:'A',fullName:'Alice'}})
+  }
+  env.driver.close()
+})

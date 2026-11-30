@@ -1,0 +1,99 @@
+import { useCallback, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { useAccountRequest } from '../../../hooks/useAccountRequest'
+import { usePagedResource } from '../../../hooks/usePagedResource'
+import { usePrivateDraft } from '../../../hooks/usePrivateDraft'
+import { ApiError } from '../../../lib/api-client'
+import { createPostComment, deletePostComment, getPostComments, updatePostComment } from '../api/post-comments.api'
+import type { PostComment } from '../api/post-comments.api'
+import type { PersonalPost } from '../api/posts.api'
+import { patchPostSnapshot } from '../post-state'
+
+export function CommentThread({ post, root, onRefresh }: { post: PersonalPost; root: PostComment; onRefresh: () => void }) {
+  const { t } = useTranslation('social')
+  const [open, setOpen] = usePrivateDraft(`thread-open:${post.id}:${root.id}`, false)
+  const [target, setTarget] = useState<PostComment>()
+  const load = useCallback((signal: AbortSignal, cursor?: string) => getPostComments(post.id, signal, cursor, root.id), [post.id, root.id])
+  return <li className="comment-thread">
+    <CommentRow post={post} comment={root} rootDeleted={root.deleted} onReply={setTarget} onRefresh={onRefresh} />
+    {(root.replyCount > 0 || open) && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{t(open ? 'threads.hideReplies' : 'threads.showReplies', { count: root.replyCount })}</button>}
+    {open && <ReplyList post={post} root={root} load={load} onReply={setTarget} onRefresh={onRefresh} />}
+    {target && !root.deleted && <ReplyComposer key={target.id} post={post} target={target} onCancel={() => setTarget(undefined)} onSent={() => { setTarget(undefined); setOpen(true); onRefresh() }} />}
+  </li>
+}
+function ReplyList({ post, root, load, onReply, onRefresh }: {
+  post: PersonalPost; root: PostComment; load: (signal: AbortSignal, cursor?: string) => ReturnType<typeof getPostComments>; onReply: (comment: PostComment) => void; onRefresh: () => void
+}) {
+  const { t } = useTranslation('social')
+  const list = usePagedResource(`${post.id}:${root.id}:${root.revision}:${root.replyCount}`, load)
+  return <div className="comment-replies">
+    {list.isLoading && <p role="status">{t('postComments.loading')}</p>}
+    {list.hasError && <p role="alert">{t('postComments.loadError')} <button onClick={list.refresh}>{t('personalProfile.retry')}</button></p>}
+    <ul>{list.items.filter(item => !item.deleted).map(comment => <li key={comment.id}><CommentRow post={post} comment={comment} rootDeleted={root.deleted} onReply={onReply} onRefresh={() => { list.refresh(); onRefresh() }} /></li>)}</ul>
+    {list.more === 'error' && <p role="alert">{t('postComments.loadError')}</p>}
+    {list.cursor && <button disabled={list.more === 'loading'} onClick={() => void list.loadMore()}>{t('postComments.more')}</button>}
+  </div>
+}
+function CommentRow({ post, comment, rootDeleted, onReply, onRefresh }: { post: PersonalPost; comment: PostComment; rootDeleted: boolean; onReply: (comment: PostComment) => void; onRefresh: () => void }) {
+  const { t, i18n } = useTranslation('social')
+  const [draft, setDraft] = usePrivateDraft(`edit-comment:${post.id}:${comment.id}`, { text: comment.content ?? '', revision: comment.revision, editing: false })
+  const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'conflict'>('idle')
+  const lock = useRef(false), begin = useAccountRequest()
+  const conflict = status === 'conflict' || (draft.editing && draft.revision !== comment.revision)
+  async function mutate(remove: boolean) {
+    if (lock.current) return
+    const request = begin(); lock.current = true; setStatus('saving')
+    try {
+      const result = remove ? await deletePostComment(post.id, comment.id, request.signal) : await updatePostComment(post.id, comment.id, draft.revision, draft.text.trim(), request.signal)
+      if (!request.isCurrent() || !request.userId) return
+      patchPostSnapshot(post, { commentCount: result.commentCount }, request.userId)
+      setDraft({ ...draft, editing: false }); setStatus('idle'); onRefresh()
+    } catch (error) {
+      if (!request.isCurrent()) return
+      setStatus(error instanceof ApiError && error.status === 409 ? 'conflict' : 'error')
+    } finally { if (request.isCurrent()) lock.current = false; request.finish() }
+  }
+  if (comment.deleted || !comment.author) return <p className="feed-muted">{t('threads.deleted')}</p>
+  return <div className="comment-row" id={`comment-${comment.id}`}>
+    <Link to={`/profile/${encodeURIComponent(comment.author.id)}`}>{comment.author.fullName}</Link>{' '}
+    <small><time dateTime={comment.createdAt}>{new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(comment.createdAt))}</time>{comment.revision > 1 && ` · ${t('postManage.edited')}`}</small>
+    {comment.replyTo && <small className="comment-reply-label">{t('threads.replyingTo', { name: comment.replyTo.fullName })}</small>}
+    {draft.editing ? <form onSubmit={event => { event.preventDefault(); void mutate(false) }}>
+      <textarea aria-label={t('threads.edit')} maxLength={1000} value={draft.text} disabled={status === 'saving'} onChange={event => setDraft({ ...draft, text: event.target.value })} />
+      {conflict && <div role="alert"><p>{t('threads.conflict')}</p><p>{t('postManage.latest')}: {comment.content}</p>
+        <button type="button" onClick={onRefresh}>{t('threads.reload')}</button>
+        <button type="button" onClick={() => { setDraft({ ...draft, revision: comment.revision }); setStatus('idle') }}>{t('postManage.rebase')}</button></div>}
+      <button className="feed-primary" disabled={!draft.text.trim() || status === 'saving' || conflict} type="submit">{t('postManage.save')}</button>
+      <button type="button" disabled={status === 'saving'} onClick={() => setDraft({ ...draft, editing: false })}>{t('postManage.cancel')}</button>
+    </form> : <p>{comment.content}</p>}
+    <div className="post-interaction-actions">
+      {!rootDeleted && <button type="button" onClick={() => onReply(comment)}>{t('threads.reply')}</button>}
+      {comment.permissions.canEdit && !draft.editing && <button type="button" onClick={() => setDraft({ text: comment.content ?? '', revision: comment.revision, editing: true })}>{t('threads.edit')}</button>}
+      {comment.permissions.canDelete && <button type="button" disabled={status === 'saving'} onClick={() => { if (window.confirm(t('threads.confirmDelete'))) void mutate(true) }}>{t('threads.delete')}</button>}
+    </div>
+    {status === 'error' && <p role="alert">{t('threads.error')}</p>}
+  </div>
+}
+function ReplyComposer({ post, target, onCancel, onSent }: { post: PersonalPost; target: PostComment; onCancel: () => void; onSent: () => void }) {
+  const { t } = useTranslation('social')
+  const [draft, setDraft] = usePrivateDraft(`reply:${post.id}:${target.id}`, '')
+  const [status, setStatus] = useState<'idle' | 'sending' | 'error'>('idle')
+  const pending = useRef(false), requestId = useRef<string | null>(null), begin = useAccountRequest()
+  async function send() {
+    if (pending.current || !draft.trim()) return
+    const request = begin(); pending.current = true; setStatus('sending')
+    try {
+      const result = await createPostComment(post.id, requestId.current ??= crypto.randomUUID(), draft.trim(), target.id, request.signal)
+      if (!request.isCurrent() || !request.userId) return
+      patchPostSnapshot(post, { commentCount: result.commentCount }, request.userId); setDraft(''); requestId.current = null; onSent()
+    } catch { if (request.isCurrent()) setStatus('error') }
+    finally { if (request.isCurrent()) pending.current = false; request.finish() }
+  }
+  return <form className="reply-composer" onSubmit={event => { event.preventDefault(); void send() }}>
+    <label>{t('threads.replyingTo', { name: target.author?.fullName ?? '' })}<textarea maxLength={1000} value={draft} disabled={status === 'sending'} onChange={event => { setDraft(event.target.value); requestId.current = null }} /></label>
+    <button type="submit" className="feed-primary" disabled={!draft.trim() || status === 'sending'}>{t('postComments.send')}</button>
+    <button type="button" disabled={status === 'sending'} onClick={onCancel}>{t('postManage.cancel')}</button>
+    {status === 'error' && <p role="alert">{t('threads.error')}</p>}
+  </form>
+}

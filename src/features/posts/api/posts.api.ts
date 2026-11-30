@@ -6,6 +6,9 @@ export type PersonalPost = {
   content: string | null
   media: { id: string; type: 'image' | 'video'; url: string }[]
   privacy: 'public' | 'friends' | 'only_me'
+  revision: number
+  updatedAt: string
+  permissions: { canEdit: boolean; canDelete: boolean }
   createdAt: string
   reactionCount: number
   currentUserReaction: 'like' | 'love' | null
@@ -26,9 +29,24 @@ export function getProfilePosts(signal: AbortSignal, cursor?: string, authorId?:
   return apiRequest<PostsPage>(query.size ? `${path}?${query}` : path, { signal })
 }
 
-export function createPost(content: string, files: File[]) {
+export function createPost(content: string, files: File[], privacy: PersonalPost['privacy'] = 'public', signal?: AbortSignal) {
   const body = new FormData()
   if (content) body.append('content', content)
+  body.append('privacy', privacy)
   for (const file of files) body.append('files', file)
-  return apiRequest<PersonalPost>('/posts', { method: 'POST', body })
+  return apiRequest<PersonalPost>('/posts', { method: 'POST', body, signal })
+}
+
+export type PostPatch = { revision: number; content?: string; privacy?: PersonalPost['privacy']; mediaIds?: string[]; assetIds?: string[]; mediaOrder?: string[] }
+
+export function updatePost(postId: string, patch: PostPatch, signal?: AbortSignal) {
+  return apiRequest<PersonalPost>(`/posts/${encodeURIComponent(postId)}`, { method: 'PATCH', body: JSON.stringify(patch), signal })
+}
+
+export function deletePost(postId: string, signal?: AbortSignal) {
+  return apiRequest<{ id: string; deleted: true }>(`/posts/${encodeURIComponent(postId)}`, { method: 'DELETE', signal })
+}
+
+export function createManagedPost(content: string, privacy: PersonalPost['privacy'], assetIds: string[], requestId: string, signal: AbortSignal) {
+  return apiRequest<PersonalPost>('/posts', { method: 'POST', body: JSON.stringify({ content, privacy, assetIds, requestId }), signal })
 }
