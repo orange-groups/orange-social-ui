@@ -17,14 +17,21 @@ export function getPublicProfile(userId: string, signal: AbortSignal) {
   return apiRequest<PublicProfile>(`/profile/${encodeURIComponent(userId)}`, { signal })
 }
 
-export function updateAvatar(file: File) {
+export function updateAvatar(file: File, signal?: AbortSignal) {
   const body = new FormData()
   body.append('file', file)
-  return apiRequest<{ avatarUrl: string }>('/profile/me/avatar', { method: 'POST', body })
+  return apiRequest<{ avatarUrl: string }>('/profile/me/avatar', { method: 'POST', body, signal })
 }
 
-export function updateCover(file: File) {
+export function updateCover(file: File, signal?: AbortSignal) {
   const body = new FormData()
   body.append('file', file)
-  return apiRequest<{ coverUrl: string }>('/profile/me/cover', { method: 'POST', body })
+  return apiRequest<{ coverUrl: string }>('/profile/me/cover', { method: 'POST', body, signal })
+}
+
+export function removeAvatar(signal: AbortSignal) {
+  return apiRequest<{ avatarUrl: null }>('/profile/me/avatar', { method: 'DELETE', signal })
+}
+export function removeCover(signal: AbortSignal) {
+  return apiRequest<{ coverUrl: null }>('/profile/me/cover', { method: 'DELETE', signal })
 }

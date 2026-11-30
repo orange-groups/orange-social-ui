@@ -28,10 +28,15 @@ export function FriendsListSection({ kind, onAccepted }: { kind: FriendsListKind
               : <span className="feed-avatar feed-self" aria-hidden="true">{user.fullName.charAt(0).toUpperCase()}</span>}
             <div className="social-person-info"><strong>{user.fullName}</strong><small>@{user.username}</small></div>
           </Link>
-          {kind !== 'friends' && <button type="button" className={kind === 'incoming' ? 'feed-primary' : 'friends-list-cancel'}
-            disabled={!!submittingId} aria-busy={submittingId === id} onClick={() => void updateRequest(id)}>
-            {submittingId === id ? t('friendRequests.saving') : t(kind === 'incoming' ? 'friends.accept' : 'friends.cancel')}
-          </button>}
+          <div className="friends-list-actions"><button type="button" className={kind === 'incoming' ? 'feed-primary' : 'friends-list-cancel'}
+            disabled={!!submittingId} aria-busy={submittingId === id} onClick={() => {
+              if (kind !== 'friends' || window.confirm(t('friends.confirmUnfriendNamed', { name: user.fullName }))) void updateRequest(id)
+            }}>
+            {submittingId === id ? t('friendRequests.saving') : t(kind === 'incoming' ? 'friends.accept' : kind === 'friends' ? 'friends.unfriend' : 'friends.cancel')}
+          </button>
+          {kind === 'incoming' && <button type="button" className="friends-list-cancel" disabled={!!submittingId}
+            aria-busy={submittingId === id} onClick={() => void updateRequest(id, 'reject')}>{t('friends.reject')}</button>}
+          </div>
         </li>)}
       </ul>}
       {hasMutationError && <p role="alert">{t('friendRequests.error')}</p>}
