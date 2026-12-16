@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FeedIcon } from '../../feed/components/FeedIcon'
 import type { PersonalPost } from '../api/posts.api'
@@ -14,6 +14,11 @@ export function PostOptions({ post, onChange }: Props) {
   const [isOpen, setOpen] = useState(false)
   const [action, setAction] = useState<Action>()
   const trigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (isOpen) menu.current?.scrollIntoView({ block: 'nearest' })
+  }, [isOpen])
 
   function choose(next?: Action) {
     trigger.current?.focus()
@@ -27,7 +32,7 @@ export function PostOptions({ post, onChange }: Props) {
     }} onKeyDown={event => { if (event.key === 'Escape') choose() }}>
       <button className="feed-icon-button" type="button" ref={trigger} aria-label={t('postOptions.title')}
         aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}><FeedIcon name="more" /></button>
-      {isOpen && <div className="post-options-list">
+      {isOpen && <div className="post-options-list" ref={menu}>
         {post.permissions.canEdit && <button type="button" onClick={() => choose('edit')}>
           <FeedIcon name="edit" />{t('postOptions.edit')}
         </button>}

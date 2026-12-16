@@ -95,11 +95,21 @@ body:has(.post-composer-dialog[open]) { overflow: hidden; }
 .post-audience svg { width: 15px; height: 15px; }
 .manage-post.post-composer-dialog header { padding: 16px var(--post-gutter); }
 .manage-post.post-composer-dialog footer { display: flex; justify-content: flex-end; padding-top: 12px; gap: 8px; }
-.manage-post.post-composer-dialog footer button { width: auto; min-height: 44px; border: 0; border-radius: 12px; padding: 0 14px; font-weight: 600; }
+.orange-feed .manage-post.post-composer-dialog footer button {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .manage-post footer button:not(.feed-primary) { background: var(--color-background); }
 .orange-feed .manage-post footer button.post-danger, .orange-feed .post-options-list .post-danger { color: var(--color-error); }
 .post-options { position: relative; flex: none; }
 .post-options-list {
+  scroll-margin-block: 130px 90px;
   position: absolute;
   z-index: 3;
   right: 0;
@@ -112,6 +122,7 @@ body:has(.post-composer-dialog[open]) { overflow: hidden; }
   border: 1px solid var(--color-card-border);
   box-shadow: 0 6px 22px var(--color-soft-shadow);
 }
+.orange-feed:has(.post-options-list) .feed-toast { visibility: hidden; }
 .post-options-list button {
   display: flex;
   align-items: center;
