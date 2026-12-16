@@ -32,6 +32,14 @@ Tin nhắn và bài đã lưu chỉ nằm trong bộ nhớ của giao diện th�
 
 Kiểm tra trên Chrome bằng dữ liệu thử: giao diện từ 320 đến 1366px, VI/EN, sáng/tối, nội dung dài, phân trang, danh sách trống, lỗi và thử lại, chuyển từ chat nhanh sang trang tin nhắn, lưu/hoàn tác và đăng xuất. Trước khi phát hành, kiểm tra lại với tài khoản thật, quyền truy cập và kết nối realtime của thông báo.
 
-## Đợt 3 · Khi có hợp đồng chat từ backend
+## Đợt 3 · Bài viết và tương tác — đã triển khai local
+
+Chọn đối tượng xem khi đăng hoặc sửa, xóa bài của mình, đổi/gỡ cảm xúc, trả lời
+và quản lý bình luận. Chia sẻ qua liên kết chi tiết, xem ảnh toàn màn hình.
+Đã lưu chỉ giữ ID theo phiên và kiểm tra lại quyền qua API mỗi lần mở.
+
+[Ghi chú báo cáo, ảnh chụp, kịch bản demo và kết quả kiểm thử](docs/phase-three/README.md)
+
+## Đợt 4 · Khi có hợp đồng chat từ backend
 
 Chốt danh sách hội thoại, phân trang, gửi/nhận, xác nhận gửi và lỗi trước khi nối dữ liệu. Dùng chung nguồn hội thoại cho cửa sổ nhanh và hộp thư; chỉ hiển thị trạng thái online/đã đọc từ dữ liệu xác thực. Kiểm tra reconnect, trùng tin, đổi tài khoản, quyền truy cập và số chưa đọc trước khi bỏ nhãn bản thử.
