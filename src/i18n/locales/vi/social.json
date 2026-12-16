@@ -1,4 +1,9 @@
 {
+  "thread": {
+    "edit": "Sửa", "delete": "Xóa", "confirm": "Xóa bình luận này?",
+    "show": "Xem {{count}} phản hồi", "hide": "Ẩn phản hồi", "more": "Xem thêm phản hồi",
+    "deleted": "Bình luận đã bị xóa.", "error": "Chưa thể cập nhật bình luận. Vui lòng thử lại."
+  },
   "postOptions": {
     "title": "Tùy chọn bài viết", "audience": "Ai có thể xem bài viết này?",
     "edit": "Sửa bài viết", "delete": "Xóa bài viết", "edited": "Đã chỉnh sửa",

@@ -152,6 +152,27 @@
 }
 .personal-post .post-comment-body p { margin: 2px 0 0; white-space: pre-wrap; }
 .personal-post .post-comments-panel small { margin: 4px 0 0 12px; }
+.post-thread { flex: 1; }
+.post-thread em { color: var(--color-muted); font-size: 13px; }
+.personal-post .post-comments-panel button:not(.feed-primary) {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-weight: 600;
+  min-height: 34px;
+  padding: 4px;
+}
+.personal-post .post-comments-panel .thread-toggle { color: var(--color-action); font-size: 13px; }
+.post-replies {
+  padding-left: clamp(8px, 2vw, 16px);
+  margin-top: 4px;
+  border-left: 2px solid var(--color-divider);
+}
+.post-replies:empty { display: none; }
+.personal-post .post-replies .feed-avatar { width: 28px; height: 28px; }
+.post-thread .comment-editor { margin-block: 8px; padding: 10px; background: var(--color-brand-tint); border-radius: 12px; }
+.post-thread .comment-editor :is(strong, textarea), .comment-editor [role="alert"] { flex-basis: 100%; margin: 0; }
+.personal-post .post-thread .comment-editor strong { font-size: 13px; }
 
 @media (max-width: 600px) {
   .personal-post .post-comments-panel textarea { font-size: 16px; }
