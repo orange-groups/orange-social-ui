@@ -10,6 +10,7 @@ import { usePostComments } from '../hooks/usePostComments'
 import { useSavedPosts } from '../saved-posts-context'
 import { PostCommentsPanel } from './PostCommentsPanel'
 import { PostOptions } from './PostOptions'
+import { PostMedia } from './PostMedia'
 import './post-interactions.css'
 
 const PRIVACY_ICONS = { public: 'globe', friends: 'friends', only_me: 'lock' } as const
@@ -54,11 +55,7 @@ export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen
         <PostOptions post={post} onChange={onChange} />}
     </header>
     {post.content && <p className="feed-post-copy">{post.content}</p>}
-    {post.media.length > 0 && <div className="feed-media-grid">
-      {post.media.map((media, index) => media.type === 'image'
-        ? <img key={media.id} src={media.url} alt={t('ownPosts.image', { number: index + 1 })} loading="lazy" />
-        : <video key={media.id} src={media.url} controls preload="metadata" aria-label={t('ownPosts.video')} />)}
-    </div>}
+    <PostMedia media={post.media} />
     <div className="feed-post-stats">
       <span>
         {reactionCount > 0 && <span className="feed-heart-dot"><FeedIcon name={reaction === 'like' ? 'like' : 'heart'} /></span>}

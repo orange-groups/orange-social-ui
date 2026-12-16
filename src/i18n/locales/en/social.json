@@ -1,4 +1,8 @@
 {
+  "gallery": {
+    "title": "Photo viewer", "open": "Open photo {{number}} full screen", "position": "Photo {{number}} of {{total}}",
+    "previous": "Previous photo", "next": "Next photo", "error": "Could not load this photo."
+  },
   "thread": {
     "edit": "Edit", "delete": "Delete", "confirm": "Delete this comment?",
     "show": "View replies ({{count}})", "hide": "Hide replies", "more": "View more replies",
