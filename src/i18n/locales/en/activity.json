@@ -20,5 +20,28 @@
     "loadingMore": "Loading more…",
     "endOfList": "You have reached the end of your notifications.",
     "backToFeed": "Go to feed"
+  },
+  "saved": {
+    "previewBadge": "Preview",
+    "previewNotice": "This list clears when you reload or sign out.",
+    "addedNotice": "Saved for this session.",
+    "count_one": "{{count}} saved post",
+    "count_other": "{{count}} saved posts",
+    "searchLabel": "Search saved posts",
+    "searchPlaceholder": "Find author or text…",
+    "filterLabel": "Filter saved posts",
+    "filterAll": "All",
+    "filterMedia": "With media",
+    "filterText": "Text only",
+    "showingCount": "Showing {{shown}} of {{total}} saved posts",
+    "emptyTitle": "No saved posts yet",
+    "emptyHint": "Use the save button on posts in your feed to keep them here for this session.",
+    "noMatchTitle": "No matching saved posts",
+    "noMatchHint": "Try a different keyword or switch back to all saved posts.",
+    "resetFilters": "Reset filters",
+    "viewPost": "View post",
+    "removeAria": "Remove {{name}}'s post from saved",
+    "removedNotice": "Removed from saved posts.",
+    "undo": "Undo"
   }
 }

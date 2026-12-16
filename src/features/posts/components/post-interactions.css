@@ -10,6 +10,8 @@
 .personal-post .feed-person strong { display: block; font-size: 15px; font-weight: 600; }
 .personal-post .feed-person a { font-weight: 600; text-decoration: none; }
 .personal-post .feed-person a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.personal-post .feed-save[aria-pressed="true"] svg { fill: currentColor; }
+.feed-toast a { color: var(--color-action); font-weight: 600; white-space: nowrap; }
 .personal-post .feed-person small {
   flex-wrap: wrap;
   gap: 2px 10px;

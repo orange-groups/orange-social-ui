@@ -20,5 +20,28 @@
     "loadingMore": "Đang tải thêm…",
     "endOfList": "Bạn đã xem hết thông báo.",
     "backToFeed": "Về bảng tin"
+  },
+  "saved": {
+    "previewBadge": "Bản thử",
+    "previewNotice": "Danh sách sẽ mất khi tải lại trang hoặc đăng xuất.",
+    "addedNotice": "Đã lưu tạm trong phiên này.",
+    "count_one": "{{count}} bài đã lưu",
+    "count_other": "{{count}} bài đã lưu",
+    "searchLabel": "Tìm bài viết đã lưu",
+    "searchPlaceholder": "Tìm tác giả, nội dung…",
+    "filterLabel": "Lọc bài viết đã lưu",
+    "filterAll": "Tất cả",
+    "filterMedia": "Có ảnh/video",
+    "filterText": "Chỉ văn bản",
+    "showingCount": "Đang hiện {{shown}} trên {{total}} bài đã lưu",
+    "emptyTitle": "Chưa có bài viết đã lưu",
+    "emptyHint": "Nhấn nút lưu trên bài viết ở bảng tin để xem lại nhanh trong phiên này.",
+    "noMatchTitle": "Không tìm thấy bài viết đã lưu phù hợp",
+    "noMatchHint": "Thử từ khóa khác hoặc chuyển lại về tất cả bài đã lưu.",
+    "resetFilters": "Đặt lại bộ lọc",
+    "viewPost": "Xem bài viết",
+    "removeAria": "Bỏ lưu bài viết của {{name}}",
+    "removedNotice": "Đã bỏ khỏi danh sách đã lưu.",
+    "undo": "Hoàn tác"
   }
 }

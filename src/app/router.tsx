@@ -13,7 +13,6 @@ import { FriendsPage } from '../features/social/pages/FriendsPage'
 import { NotificationsPage } from '../features/social/pages/NotificationsPage'
 import { UserSearchPage } from '../features/users'
 import { PostDetailPage } from '../features/posts'
-import { FeedPostsProvider } from '../features/feed/FeedPostsContext'
 import { AppShell } from '../components/layout/AppShell'
 
 function RouteEffects() {
@@ -40,7 +39,7 @@ function RouteEffects() {
 export function AppRouter() {
   useRestoreSession()
   return (
-    <><RouteEffects /><FeedPostsProvider><Routes>
+    <><RouteEffects /><Routes>
       <Route path="/" element={<App />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
@@ -65,6 +64,6 @@ export function AppRouter() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/preview" element={<PreviewPage />} />
       <Route path="*" element={<NotFoundPage />} />
-    </Routes></FeedPostsProvider></>
+    </Routes></>
   )
 }
