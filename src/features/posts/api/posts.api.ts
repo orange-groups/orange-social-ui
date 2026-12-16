@@ -20,6 +20,18 @@ export function getPost(postId: string, signal: AbortSignal) {
   return apiRequest<PersonalPost>(`/posts/${encodeURIComponent(postId)}`, { signal })
 }
 
+export async function lookupPosts(ids: readonly string[], signal: AbortSignal) {
+  const posts: PersonalPost[] = []
+  const batchSize = 50
+  for (let offset = 0; offset < ids.length; offset += batchSize) {
+    const batch = await apiRequest<PersonalPost[]>('/posts/lookup', {
+      method: 'POST', signal, body: JSON.stringify({ ids: ids.slice(offset, offset + batchSize) }),
+    })
+    posts.push(...batch)
+  }
+  return posts
+}
+
 export function getProfilePosts(signal: AbortSignal, cursor?: string, authorId?: string) {
   const query = new URLSearchParams()
   if (authorId) query.set('authorId', authorId)
