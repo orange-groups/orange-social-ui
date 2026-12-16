@@ -9,6 +9,7 @@ import { AppRightRail } from './AppRightRail'
 import { useLogout, useSession } from '../../features/auth'
 import { UserSearchBar } from '../../features/users'
 import { NotificationsBell, NotificationsProvider } from '../../features/notifications'
+import { SavedPostsProvider } from '../../features/posts'
 import { ChatProvider } from '../../features/chat'
 import { FeedIcon } from '../../features/feed/components/FeedIcon'
 import '../../features/feed/feed.css'
@@ -56,9 +57,11 @@ export function AppShell() {
   if (!user) return null
   return <NotificationsProvider key={user.id}>
     <div className="orange-feed">
-      <ChatProvider>
-        <MemberLayout />
-      </ChatProvider>
+      <SavedPostsProvider>
+        <ChatProvider>
+          <MemberLayout />
+        </ChatProvider>
+      </SavedPostsProvider>
     </div>
   </NotificationsProvider>
 }
