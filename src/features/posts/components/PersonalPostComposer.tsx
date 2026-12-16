@@ -8,6 +8,7 @@ import { FeedIcon } from '../../feed/components/FeedIcon'
 import { createPost } from '../api/posts.api'
 import type { PersonalPost } from '../api/posts.api'
 import { PostAttachmentPreview } from './PostAttachmentPreview'
+import { PostAudience } from './PostAudience'
 import './personal-post-composer.css'
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -28,6 +29,7 @@ export function PersonalPostComposer({ onPublish, showProfileLink = false }: {
   const attachButton = useRef<HTMLButtonElement>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [content, setContent] = useState('')
+  const [privacy, setPrivacy] = useState<PersonalPost['privacy']>('public')
   const [files, setFiles] = useState<{ id: number; file: File }[]>([])
   const [status, setStatus] = useState<'idle' | 'posting' | 'success' | 'invalid' | 'error'>('idle')
   const pending = useRef(false)
@@ -71,9 +73,10 @@ export function PersonalPostComposer({ onPublish, showProfileLink = false }: {
     pending.current = true
     setStatus('posting')
     try {
-      const post = await createPost(content.trim(), files.map(({ file }) => file))
+      const post = await createPost(content.trim(), files.map(({ file }) => file), privacy)
       onPublish?.(post)
       setContent('')
+      setPrivacy('public')
       setFiles([])
       setStatus('success')
       dialog.current?.close()
@@ -121,7 +124,7 @@ export function PersonalPostComposer({ onPublish, showProfileLink = false }: {
             <MemberAvatar user={user} />
             <div>
               <strong>{user.fullName}</strong>
-              <span><FeedIcon name="globe" />{t('ownPosts.public')}</span>
+              <PostAudience value={privacy} onChange={setPrivacy} disabled={isPosting} />
             </div>
           </div>
           <textarea ref={editor} value={content} maxLength={MAX_LENGTH} rows={4} disabled={isPosting}

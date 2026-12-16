@@ -14,7 +14,7 @@ export function PublicPostsSection({ authorId }: { authorId: string }) {
 
 function ProfilePostsSection({ authorId }: { authorId?: string }) {
   const { t } = useTranslation('social')
-  const { posts, status, cursor, moreStatus, retry, add, loadMore } = useProfilePosts(authorId)
+  const { posts, status, cursor, moreStatus, retry, add, changePost, loadMore } = useProfilePosts(authorId)
   const titleId = authorId ? 'public-posts-title' : 'own-posts-title'
 
   return <section className="social-stack profile-posts" aria-labelledby={titleId}>
@@ -26,7 +26,7 @@ function ProfilePostsSection({ authorId }: { authorId?: string }) {
       <button type="button" className="feed-primary" onClick={retry}>{t('personalProfile.retry')}</button>
     </>}
     {status === 'ready' && posts.length === 0 && <p>{t(authorId ? 'publicPosts.empty' : 'ownPosts.empty')}</p>}
-    {posts.map(post => <PersonalPostCard key={post.id} post={post} />)}
+    {posts.map(post => <PersonalPostCard key={post.id} post={post} onChange={changePost} />)}
     {moreStatus === 'error' && <p role="alert">{t('ownPosts.loadError')}</p>}
     {cursor && <button type="button" className="feed-primary" disabled={moreStatus === 'loading'} onClick={() => void loadMore()}>
       {t(moreStatus === 'loading' ? 'ownPosts.loading' : 'ownPosts.more')}

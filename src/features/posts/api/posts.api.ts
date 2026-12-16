@@ -7,6 +7,8 @@ export type PersonalPost = {
   media: { id: string; type: 'image' | 'video'; url: string }[]
   privacy: 'public' | 'friends' | 'only_me'
   createdAt: string
+  updatedAt: string
+  permissions: { canEdit: boolean; canDelete: boolean }
   reactionCount: number
   currentUserReaction: 'like' | 'love' | null
   commentCount: number
@@ -26,9 +28,20 @@ export function getProfilePosts(signal: AbortSignal, cursor?: string, authorId?:
   return apiRequest<PostsPage>(query.size ? `${path}?${query}` : path, { signal })
 }
 
-export function createPost(content: string, files: File[]) {
+export function createPost(content: string, files: File[], privacy: PersonalPost['privacy']) {
   const body = new FormData()
+  body.append('privacy', privacy)
   if (content) body.append('content', content)
   for (const file of files) body.append('files', file)
   return apiRequest<PersonalPost>('/posts', { method: 'POST', body })
+}
+
+export function updatePost(id: string, changes: { content?: string; privacy?: PersonalPost['privacy'] }) {
+  return apiRequest<PersonalPost>(`/posts/${encodeURIComponent(id)}`, {
+    method: 'PATCH', body: JSON.stringify(changes),
+  })
+}
+
+export function deletePost(id: string) {
+  return apiRequest<{ id: string; deleted: true }>(`/posts/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
