@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import { useSession } from '../../auth'
-import { useSavedPosts } from '../../posts'
+import { PostMedia, useSavedPosts } from '../../posts'
 import type { PersonalPost } from '../../posts'
 import { FeedIcon } from './FeedIcon'
 import './saved-posts.css'
@@ -171,11 +171,7 @@ export function SavedPostsView({ initialQuery }: { initialQuery: string }) {
 
           {post.content && <p className="saved-card-copy">{post.content}</p>}
 
-          {post.media.length > 0 && <div className="saved-card-media" data-single={post.media.length === 1 || undefined}>
-            {post.media.map((media, index) => media.type === 'image'
-              ? <img key={media.id} src={media.url} alt={t('ownPosts.image', { ns: 'social', number: index + 1 })} loading="lazy" />
-              : <video key={media.id} src={media.url} controls preload="metadata" aria-label={t('ownPosts.video', { ns: 'social' })} />)}
-          </div>}
+          <PostMedia media={post.media} saved />
 
           <footer className="saved-card-footer">
             <Link className="saved-open-link" to={`/posts/${encodeURIComponent(post.id)}`}>

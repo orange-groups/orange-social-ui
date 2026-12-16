@@ -1,4 +1,8 @@
 {
+  "gallery": {
+    "title": "Xem ảnh", "open": "Mở ảnh {{number}} toàn màn hình", "position": "Ảnh {{number}} / {{total}}",
+    "previous": "Ảnh trước", "next": "Ảnh tiếp theo", "error": "Không tải được ảnh này."
+  },
   "thread": {
     "edit": "Sửa", "delete": "Xóa", "confirm": "Xóa bình luận này?",
     "show": "Xem {{count}} phản hồi", "hide": "Ẩn phản hồi", "more": "Xem thêm phản hồi",
