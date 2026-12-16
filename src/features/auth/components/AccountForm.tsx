@@ -17,7 +17,7 @@ export function AccountForm({ mode }: AccountFormProps) {
         {!errors.password && <p id="register-password-hint" className="auth-password-hint">{t('errors.passwordPolicy')}</p>}
         <AuthField id="register-confirm-password" name="confirmPassword" type="password" label={t('fields.confirmPassword')} placeholder={t('fields.confirmPasswordPlaceholder')} autoComplete="new-password" required value={values.confirmPassword} onChange={event => changeField('confirmPassword', event.target.value)} error={errors.confirmPassword ? t(errors.confirmPassword) : undefined} />
       </>}
-      {serverError && <p className="auth-field-error" role="alert">{t(serverError)}</p>}
+      {serverError && <p className="auth-server-error" role="alert">{t(serverError)}</p>}
       <button className="auth-submit auth-account-submit" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>{t(`${mode}.${isSubmitting ? 'submitting' : 'submit'}`)}<AuthIcon name="arrow" /></button>
     </form>
   )
