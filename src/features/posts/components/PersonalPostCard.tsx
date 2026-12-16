@@ -6,6 +6,7 @@ import type { PersonalPost } from '../api/posts.api'
 import { FeedIcon } from '../../feed/components/FeedIcon'
 import { usePostReaction } from '../hooks/usePostReaction'
 import { usePostComments } from '../hooks/usePostComments'
+import { useSavedPosts } from '../saved-posts-context'
 import { PostCommentsPanel } from './PostCommentsPanel'
 import './post-interactions.css'
 
@@ -21,6 +22,9 @@ export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen
   const [isCommentsOpen, setCommentsOpen] = useState(initialCommentsOpen)
   const panelId = useId()
   const comments = usePostComments(post, isCommentsOpen)
+  const { posts, toggleSaved } = useSavedPosts()
+  const isSaved = posts.some(item => item.id === post.id)
+  const saveLabel = t(isSaved ? 'unsave' : 'save', { ns: 'home' })
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   return <article className="feed-card feed-post-card personal-post" id={linkAuthor ? `feed-post-${post.id}` : undefined}>
     <header className="feed-person">
@@ -35,6 +39,10 @@ export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen
           </span>
         </small>
       </div>
+      <button type="button" className="feed-icon-button feed-save" aria-label={saveLabel}
+        title={saveLabel} aria-pressed={isSaved} onClick={() => toggleSaved(post)}>
+        <FeedIcon name="save" />
+      </button>
     </header>
     {post.content && <p className="feed-post-copy">{post.content}</p>}
     {post.media.length > 0 && <div className="feed-media-grid">
