@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import type { usePostComments } from '../hooks/usePostComments'
 
 export function PostCommentsPanel({ panelId, comments }: { panelId: string; comments: ReturnType<typeof usePostComments> }) {
@@ -23,15 +24,15 @@ export function PostCommentsPanel({ panelId, comments }: { panelId: string; comm
       </form>
       {sendStatus === 'error' && <p role="alert">{t('postComments.sendError')}</p>}
       {state.items.length === 0 && <p>{t('postComments.empty')}</p>}
-      {state.items.length > 0 && <ul>{state.items.map(comment => <li key={comment.id}>
-        <div className="feed-person">
-          {comment.author.avatarUrl
-            ? <img className="feed-avatar" src={comment.author.avatarUrl} alt="" loading="lazy" />
-            : <span className="feed-avatar feed-self" aria-hidden="true">{comment.author.fullName.charAt(0).toUpperCase()}</span>}
-          <div><Link to={`/profile/${encodeURIComponent(comment.author.id)}`}>{comment.author.fullName}</Link>
-            <small><time dateTime={comment.createdAt}>{format.format(new Date(comment.createdAt))}</time></small></div>
+      {state.items.length > 0 && <ul>{state.items.map(comment => <li className="feed-person" key={comment.id}>
+        <MemberAvatar user={comment.author} />
+        <div>
+          <div className="post-comment-body">
+            <Link to={`/profile/${encodeURIComponent(comment.author.id)}`}>{comment.author.fullName}</Link>
+            <p>{comment.content}</p>
+          </div>
+          <small><time dateTime={comment.createdAt}>{format.format(new Date(comment.createdAt))}</time></small>
         </div>
-        <p>{comment.content}</p>
       </li>)}</ul>}
       {moreStatus === 'error' && <p role="alert">{t('postComments.loadError')}</p>}
       {state.cursor && <button className="feed-primary" type="button" disabled={moreStatus === 'loading'} onClick={() => void loadMore()}>

@@ -1,31 +1,38 @@
+import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { QuickChat } from '../../features/chat'
+import { FeedIcon } from '../../features/feed/components/FeedIcon'
 import { useFriendsList } from '../../features/friends'
+import { MemberAvatar } from '../common/MemberAvatar'
 
-function PeoplePreview({ kind, limit }: { kind: 'incoming' | 'friends'; limit: number }) {
+function IncomingRequests() {
   const { t } = useTranslation('home')
-  const { state, retry } = useFriendsList(kind)
+  const { state, retry } = useFriendsList('incoming')
   if (state.status === 'loading') return <p role="status">{t('friendFeed.peopleLoading')}</p>
   if (state.status === 'error') return <p role="alert">
     {t('friendFeed.peopleError')}{' '}
     <button type="button" className="feed-primary" onClick={retry}>{t('friendFeed.retry')}</button>
   </p>
   if (state.status !== 'ready' || !state.page.items.length) {
-    return <p className="feed-muted">{t(kind === 'incoming' ? 'friendFeed.noRequests' : 'friendFeed.noFriends')}</p>
+    return <p className="feed-muted">{t('friendFeed.noRequests')}</p>
   }
-  return state.page.items.slice(0, limit).map(({ id, user }) => (
+  return state.page.items.slice(0, 2).map(({ id, user }) => (
     <Link className="feed-person feed-suggestion" key={id} to={`/profile/${encodeURIComponent(user.id)}`}>
-      {user.avatarUrl ? <img className="feed-avatar" src={user.avatarUrl} alt="" />
-        : <span className="feed-avatar feed-self" aria-hidden="true">{user.fullName.charAt(0).toUpperCase()}</span>}
+      <MemberAvatar user={user} />
       <strong>{user.fullName}</strong>
     </Link>
   ))
 }
 
-export function AppRightRail() {
+export function AppRightRail({ inbox }: { inbox: RefObject<HTMLDialogElement | null> }) {
   const { t } = useTranslation('home')
   return <aside className="feed-right">
-    <section className="feed-card feed-people-card"><h2>{t('requests')}</h2><PeoplePreview kind="incoming" limit={2} /><Link className="feed-side-link" to="/friends">{t('manageFriends')}</Link></section>
-    <section className="feed-contacts"><h2>{t('friends')}</h2><PeoplePreview kind="friends" limit={4} /></section>
+    <QuickChat inbox={inbox} />
+    <section className="feed-card feed-people-card">
+      <h2><FeedIcon name="friends" />{t('requests')}</h2>
+      <IncomingRequests />
+      <Link className="feed-side-link" to="/friends">{t('manageFriends')} <FeedIcon name="arrow" /></Link>
+    </section>
   </aside>
 }
