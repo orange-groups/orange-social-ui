@@ -6,7 +6,7 @@ import { FeedIcon } from '../components/FeedIcon'
 import { PostCard } from '../components/PostCard'
 import { FriendsFeed } from '../components/FriendsFeed'
 import { PersonalPostComposer } from '../../posts'
-import { members, photoUrl } from '../feed.data'
+import { StoryStrip } from '../../stories'
 import { useFeedPosts } from '../useFeedPosts'
 import '../feed.css'
 
@@ -19,7 +19,7 @@ export function HomePage() {
   return <>
     <h1 className="sr-only">{pageTitle}</h1>
     {saved ? <SavedPosts search={new URLSearchParams(location.search).get('q') ?? ''} /> : <>
-      <section className="feed-stories" aria-label={t('stories')}><div className="feed-section-title"><h2>{t('stories')}</h2></div><div className="feed-story-grid"><div className="feed-story-create"><span className="feed-story-plus"><FeedIcon name="plus" /></span><strong>{t('create')}</strong></div>{members.slice(0, 3).map(person => <div className="feed-story" key={person.name}><img className="feed-story-background" src={photoUrl(person.image, 400)} alt="" /><img className="feed-story-avatar" src={photoUrl(person.image)} alt="" /><strong>{person.name}</strong></div>)}</div></section>
+      <StoryStrip />
       <PersonalPostComposer showProfileLink />
       <FriendsFeed />
     </>}

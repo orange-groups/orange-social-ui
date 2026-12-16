@@ -1,10 +1,12 @@
 # Home feed UI
 
-Visit `/home` or select Explore your feed on `/preview`. The landing page remains at `/`.
+Sign in and visit `/home`. The landing page remains at `/`.
 
-Based on the three-column feed reference in `orange social ui.docx`. Uses existing theme tokens, Be Vietnam Pro, and shared appearance controls.
+The member shell uses three columns on desktop, a chat shortcut at 1050px and below, and bottom navigation at 760px and below. Appearance preferences and sign out are available from the account menu on mobile.
 
-Local interactions: post text/image (5 MB max), like/unlike, comments, save/unsave, saved filter, text search, friend request confirmation/dismissal, friend suggestion requests, and story dialogs. State lasts only while the page is mounted. No backend calls or authentication are implemented. Community names and online contacts are display-only. Images use Unsplash URLs and require internet access.
+The friends feed, stories, publishing, reactions, comments and contacts use their existing API clients. `/saved` still uses preview data.
 
-Translations: `src/i18n/locales/{vi,en}/home.json`.
+Quick chat uses the loaded friends list. Select a contact, or try messaging yourself when the list is empty. Enter adds a preview message; Shift+Enter inserts a newline. Drafts and messages are per contact in React state, disappear on leaving `/home`, and are never sent to a chat API or socket.
+
+Translations: `src/i18n/locales/{vi,en}/{home,social}.json`.
 Validation: `npm run lint`, `npm run check:locales`, `npm run build`.
