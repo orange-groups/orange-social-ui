@@ -53,8 +53,8 @@ export function LandingNav({ isSignedIn }: { isSignedIn: boolean }) {
           <a href={`#${section}`} key={section} onClick={() => setIsOpen(false)}>{t(section)}</a>
         ))}
         <div className="nav-actions">
-          {!isSignedIn && <Link to="/login">{t('login')}</Link>}
-          <Link className="landing-button" to={isSignedIn ? '/home' : '/register'}>{t(isSignedIn ? 'openFeed' : 'register')}</Link>
+          {!isSignedIn && <Link to="/login" onClick={() => setIsOpen(false)}>{t('login')}</Link>}
+          <Link className="landing-button" to={isSignedIn ? '/home' : '/register'} onClick={() => setIsOpen(false)}>{t(isSignedIn ? 'openFeed' : 'register')}</Link>
         </div>
       </div>
       <AppearanceControls />
