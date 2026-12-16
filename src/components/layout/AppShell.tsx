@@ -74,7 +74,7 @@ function MemberLayout() {
       <Brand className="feed-brand" to="/home" />
       <UserSearchBar key={query} initialQuery={query} />
       <div className="feed-header-right">
-        <MobileSearch key={location.key} query={query} />
+        {location.pathname !== '/search' && <MobileSearch key={location.key} query={query} />}
         <AppearanceControls />
         {hasRightRail
           ? <button className="feed-icon-button chat-launcher" type="button" aria-haspopup="dialog"
