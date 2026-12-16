@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import { useSession } from '../../auth'
-import { PostMedia, useSavedPosts } from '../../posts'
+import { PostMedia, useSavedList } from '../../posts'
 import type { PersonalPost } from '../../posts'
 import { FeedIcon } from './FeedIcon'
 import './saved-posts.css'
@@ -20,7 +20,7 @@ function formatPostDate(createdAt: string, formatter: Intl.DateTimeFormat) {
 export function SavedPostsView({ initialQuery }: { initialQuery: string }) {
   const { t, i18n } = useTranslation(['home', 'activity', 'social'])
   const { user } = useSession()
-  const { posts, toggleSaved } = useSavedPosts()
+  const { posts, toggleSaved, status, retry } = useSavedList()
   const [query, setQuery] = useState(initialQuery)
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>('all')
   const [removedPost, setRemovedPost] = useState<PersonalPost | null>(null)
@@ -40,13 +40,13 @@ export function SavedPostsView({ initialQuery }: { initialQuery: string }) {
   const hasActiveFilter = normalizedQuery.length > 0 || mediaFilter !== 'all'
 
   function handleRemove(post: PersonalPost) {
-    toggleSaved(post)
+    toggleSaved(post.id)
     setRemovedPost(post)
   }
 
   function handleUndo() {
     if (!removedPost) return
-    toggleSaved(removedPost)
+    toggleSaved(removedPost.id)
     setRemovedPost(null)
   }
 
@@ -60,9 +60,9 @@ export function SavedPostsView({ initialQuery }: { initialQuery: string }) {
       <div className="saved-header-top">
         <div className="saved-header-title">
           <h2>{t('saved')}</h2>
-          <span className="saved-count-badge">
+          {status === 'ready' && <span className="saved-count-badge">
             {t('saved.count', { ns: 'activity', count: posts.length })}
-          </span>
+          </span>}
         </div>
       </div>
 
@@ -121,7 +121,12 @@ export function SavedPostsView({ initialQuery }: { initialQuery: string }) {
       </button>
     </div>}
 
-    {posts.length === 0 && <div className="feed-card feed-empty">
+    {status === 'loading' && <p role="status" className="feed-card feed-empty">{t('ownPosts.loading', { ns: 'social' })}</p>}
+    {status === 'error' && <div className="feed-card feed-empty">
+      <p role="alert">{t('ownPosts.loadError', { ns: 'social' })}</p>
+      <button type="button" className="feed-primary" onClick={retry}>{t('friendFeed.retry')}</button>
+    </div>}
+    {status === 'ready' && posts.length === 0 && <div className="feed-card feed-empty">
       <FeedIcon name="save" />
       <h3>{t('saved.emptyTitle', { ns: 'activity' })}</h3>
       <p>{t('saved.emptyHint', { ns: 'activity' })}</p>
