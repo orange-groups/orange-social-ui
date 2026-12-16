@@ -1,0 +1,24 @@
+{
+  "notifications": {
+    "pageTitleUnread": "({{count}}) {{title}}",
+    "unreadSummary_one": "{{count}} unread",
+    "unreadSummary_other": "{{count}} unread",
+    "allCaughtUp": "All caught up",
+    "filterLabel": "Filter notifications",
+    "filterAll": "All",
+    "filterUnread": "Unread",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier",
+    "statusUnread": "Unread",
+    "statusRead": "Read",
+    "markReadFor": "Mark notification as read",
+    "emptyHint": "When someone interacts with your posts or sends a friend request, it will appear here.",
+    "emptyUnreadTitle": "No unread notifications",
+    "emptyUnreadHint": "You’ve read all your notifications.",
+    "showAll": "Show all notifications",
+    "loadingMore": "Loading more…",
+    "endOfList": "You have reached the end of your notifications.",
+    "backToFeed": "Go to feed"
+  }
+}

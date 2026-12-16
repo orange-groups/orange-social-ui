@@ -6,6 +6,7 @@ import type landing from './locales/vi/landing.json'
 import type home from './locales/vi/home.json'
 import type social from './locales/vi/social.json'
 import type people from './locales/vi/people.json'
+import type activity from './locales/vi/activity.json'
 
 declare module 'i18next' {
   interface CustomTypeOptions {
@@ -17,6 +18,7 @@ declare module 'i18next' {
       home: typeof home
       social: typeof social
       people: typeof people
+      activity: typeof activity
     }
   }
 }

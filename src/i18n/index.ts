@@ -14,14 +14,16 @@ import viSocial from './locales/vi/social.json'
 import enSocial from './locales/en/social.json'
 import viPeople from './locales/vi/people.json'
 import enPeople from './locales/en/people.json'
+import viActivity from './locales/vi/activity.json'
+import enActivity from './locales/en/activity.json'
 
 const storedLanguage = readPreference(LANGUAGE_KEY)
 const language = storedLanguage === 'en' || storedLanguage === 'vi' ? storedLanguage : 'vi'
 
 await i18n.use(initReactI18next).init({
   resources: {
-    vi: { common: viCommon, auth: viAuth, landing: viLanding, home: viHome, social: viSocial, people: viPeople },
-    en: { common: enCommon, auth: enAuth, landing: enLanding, home: enHome, social: enSocial, people: enPeople },
+    vi: { common: viCommon, auth: viAuth, landing: viLanding, home: viHome, social: viSocial, people: viPeople, activity: viActivity },
+    en: { common: enCommon, auth: enAuth, landing: enLanding, home: enHome, social: enSocial, people: enPeople, activity: enActivity },
   },
   lng: language,
   fallbackLng: 'vi',
