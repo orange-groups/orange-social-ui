@@ -30,5 +30,6 @@
   "pageTitle": "{{title}} — Orange",
   "homeTitle": "Orange — Mạng xã hội cho người thật",
   "homeDescription": "Orange — mạng xã hội cho những kết nối thật, những cuộc trò chuyện có ý nghĩa và một bảng tin biết dừng đúng lúc.",
-  "checkingSession": "Đang kiểm tra phiên đăng nhập…"
+  "checkingSession": "Đang kiểm tra phiên đăng nhập…",
+  "loadingPage": "Đang tải trang…"
 }
