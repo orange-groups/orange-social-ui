@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import type { PersonalPost } from '../api/posts.api'
 import { FeedIcon } from '../../feed/components/FeedIcon'
+import { FeedPostActions } from '../../feed/components/FeedPostActions'
 import { usePostReaction } from '../hooks/usePostReaction'
 import { usePostComments } from '../hooks/usePostComments'
 import { useSavedPosts } from '../saved-posts-context'
@@ -20,7 +21,8 @@ export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen
   onChange?: (id: string, post: PersonalPost | null) => void
 }) {
   const { t, i18n } = useTranslation(['social', 'home'])
-  const { isLoved, reactionCount, status, toggleLove } = usePostReaction(post)
+  const { reaction, reactionCount, status, react } = usePostReaction(post)
+  const path = `/posts/${encodeURIComponent(post.id)}`
   const [isCommentsOpen, setCommentsOpen] = useState(initialCommentsOpen)
   const panelId = useId()
   const comments = usePostComments(post, isCommentsOpen)
@@ -34,7 +36,7 @@ export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen
       <div>
         <strong>{linkAuthor ? <Link to={`/profile/${encodeURIComponent(post.author.id)}`}>{post.author.fullName}</Link> : post.author.fullName}</strong>
         <small>
-          <Link to={`/posts/${encodeURIComponent(post.id)}`}>
+          <Link to={path}>
             <time dateTime={post.createdAt}>{date.format(new Date(post.createdAt))}</time>
           </Link>
           {post.updatedAt > post.createdAt && <span>{t('postOptions.edited')}</span>}
@@ -59,23 +61,18 @@ export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen
     </div>}
     <div className="feed-post-stats">
       <span>
-        {reactionCount > 0 && <span className="feed-heart-dot"><FeedIcon name="heart" /></span>}
+        {reactionCount > 0 && <span className="feed-heart-dot"><FeedIcon name={reaction === 'like' ? 'like' : 'heart'} /></span>}
         {t('friendFeed.reactions', { ns: 'home', count: reactionCount })}
       </span>
       <span>{t('comments', { ns: 'home', count: comments.commentCount })}</span>
     </div>
-    <div className="post-interaction-actions">
-      <button type="button" aria-pressed={isLoved} disabled={status === 'saving'} onClick={() => void toggleLove()}>
-        <FeedIcon name="heart" />{t('postReactions.love')}
-      </button>
-      <button type="button" aria-expanded={isCommentsOpen} aria-controls={isCommentsOpen ? panelId : undefined}
-        disabled={comments.sendStatus === 'sending'} onClick={() => {
-          if (!isCommentsOpen) comments.retry()
-          setCommentsOpen(!isCommentsOpen)
-        }}>
-        <FeedIcon name="comment" />{t('postComments.title')}
-      </button>
-    </div>
+    <FeedPostActions reaction={reaction} isReacting={status === 'saving'} onReact={react}
+      shareData={post.privacy === 'only_me' ? undefined : { url: new URL(path, window.location.origin).href }}
+      commentsId={panelId} isCommentsOpen={isCommentsOpen} isSending={comments.sendStatus === 'sending'}
+      onToggleComments={() => {
+        if (!isCommentsOpen) comments.retry()
+        setCommentsOpen(!isCommentsOpen)
+      }} />
     {status === 'error' && <p className="post-interaction-error" role="alert">{t('postReactions.error')}</p>}
     {isCommentsOpen && <PostCommentsPanel panelId={panelId} comments={comments} />}
   </article>

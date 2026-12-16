@@ -108,6 +108,7 @@
   "like": "Thích",
   "comment": "Bình luận",
   "react": "Cảm xúc",
+  "undoReaction": "Bỏ {{reaction}}",
   "currentReaction": "Cảm xúc (hiện tại: {{reaction}})",
   "share": "Chia sẻ",
   "shareCopied": "Đã sao chép vào bảng nhớ tạm.",
