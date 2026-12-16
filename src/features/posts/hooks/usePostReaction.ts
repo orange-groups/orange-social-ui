@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { setPostLove } from '../api/post-reactions.api'
+import { setPostReaction } from '../api/post-reactions.api'
 import type { PostReactionState } from '../api/post-reactions.api'
 import type { PersonalPost } from '../api/posts.api'
 
@@ -8,14 +8,12 @@ export function usePostReaction(post: PersonalPost) {
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle')
   const pending = useRef(false)
   const current = local?.source === post ? local.result : post
-  const isLoved = current.currentUserReaction === 'love'
-
-  async function toggleLove() {
+  async function react(type: NonNullable<PersonalPost['currentUserReaction']>) {
     if (pending.current) return
     pending.current = true
     setStatus('saving')
     try {
-      const result = await setPostLove(post.id, !isLoved)
+      const result = await setPostReaction(post.id, current.currentUserReaction === type ? null : type)
       setLocal({ source: post, result })
       setStatus('idle')
     } catch {
@@ -25,5 +23,5 @@ export function usePostReaction(post: PersonalPost) {
     }
   }
 
-  return { isLoved, reactionCount: current.reactionCount, status, toggleLove }
+  return { reaction: current.currentUserReaction, reactionCount: current.reactionCount, status, react }
 }
