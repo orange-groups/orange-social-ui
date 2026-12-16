@@ -27,8 +27,8 @@ export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen
   const [isCommentsOpen, setCommentsOpen] = useState(initialCommentsOpen)
   const panelId = useId()
   const comments = usePostComments(post, isCommentsOpen)
-  const { posts, toggleSaved } = useSavedPosts()
-  const isSaved = posts.some(item => item.id === post.id)
+  const { ids, toggleSaved } = useSavedPosts()
+  const isSaved = ids.includes(post.id)
   const saveLabel = t(isSaved ? 'unsave' : 'save', { ns: 'home' })
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   return <article className="feed-card feed-post-card personal-post" id={linkAuthor ? `feed-post-${post.id}` : undefined}>
@@ -48,7 +48,7 @@ export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen
         </small>
       </div>
       <button type="button" className="feed-icon-button feed-save" aria-label={saveLabel}
-        title={saveLabel} aria-pressed={isSaved} onClick={() => toggleSaved(post)}>
+        title={saveLabel} aria-pressed={isSaved} onClick={() => toggleSaved(post.id)}>
         <FeedIcon name="save" />
       </button>
       {onChange && (post.permissions?.canEdit || post.permissions?.canDelete) &&

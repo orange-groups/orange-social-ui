@@ -1,10 +1,9 @@
 import { createContext, useContext } from 'react'
-import type { PersonalPost } from './api/posts.api'
 
 type SavedPosts = {
-  posts: readonly PersonalPost[]
-  toggleSaved: (post: PersonalPost) => void
-  syncSaved: (id: string, post: PersonalPost | null) => void
+  ids: readonly string[]
+  toggleSaved: (id: string) => void
+  forgetSaved: (ids: string[]) => void
 }
 
 export const SavedPostsContext = createContext<SavedPosts | null>(null)

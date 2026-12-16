@@ -3,7 +3,7 @@ import { deletePost, updatePost, type PersonalPost } from '../api/posts.api'
 import { useSavedPosts } from '../saved-posts-context'
 
 export function usePostManagement(post: PersonalPost, onChange: (id: string, post: PersonalPost | null) => void) {
-  const { syncSaved } = useSavedPosts()
+  const { forgetSaved } = useSavedPosts()
   const [content, setContent] = useState(post.content ?? '')
   const [privacy, setPrivacy] = useState(post.privacy)
   const [status, setStatus] = useState<'idle' | 'pending' | 'error'>('idle')
@@ -24,7 +24,7 @@ export function usePostManagement(post: PersonalPost, onChange: (id: string, pos
         content: changedText ? trimmed : undefined,
         privacy: changedAudience ? privacy : undefined,
       })
-      syncSaved(post.id, updated)
+      if (!updated) forgetSaved([post.id])
       onChange(post.id, updated)
       return true
     } catch {
