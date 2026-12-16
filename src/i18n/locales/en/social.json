@@ -1,4 +1,9 @@
 {
+  "thread": {
+    "edit": "Edit", "delete": "Delete", "confirm": "Delete this comment?",
+    "show": "View replies ({{count}})", "hide": "Hide replies", "more": "View more replies",
+    "deleted": "This comment was deleted.", "error": "Couldn’t update the comment. Please try again."
+  },
   "postOptions": {
     "title": "Post options", "audience": "Who can see this post?",
     "edit": "Edit post", "delete": "Delete post", "edited": "Edited",
