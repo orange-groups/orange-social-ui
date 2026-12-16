@@ -1,49 +1,149 @@
-.post-interaction-actions {
-  display: flex;
+.feed-post-card.personal-post {
+  --post-inset: clamp(12px, 4vw, 18px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.personal-post > header.feed-person { padding: 16px var(--post-inset) 0; gap: 10px; }
+.personal-post > header .feed-avatar { width: 44px; height: 44px; font-size: 16px; }
+.personal-post .feed-person strong { display: block; font-size: 15px; font-weight: 600; }
+.personal-post .feed-person a { font-weight: 600; text-decoration: none; }
+.personal-post .feed-person a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.personal-post .feed-person small {
   flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.personal-post .post-privacy { display: inline-flex; align-items: center; gap: 4px; }
+.personal-post .post-privacy svg { width: 14px; height: 14px; }
+.personal-post .feed-post-copy {
+  margin: 10px var(--post-inset) 0;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.personal-post .feed-media-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 0;
+}
+.personal-post .feed-media-grid > * {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0;
+  background: var(--color-background);
+}
+.personal-post .feed-media-grid video { object-fit: contain; outline-offset: -3px; }
+
+/* Give odd sets a wide lead tile, keeping a lone attachment at its natural ratio. */
+.personal-post .feed-media-grid > :first-child:nth-last-child(2n + 3) {
+  grid-column: 1 / -1;
+  aspect-ratio: 2 / 1;
+}
+.personal-post .feed-media-grid > :only-child {
+  grid-column: 1 / -1;
+  aspect-ratio: auto 16 / 9;
+  object-fit: contain;
+}
+
+.personal-post .feed-post-stats {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 10px var(--post-inset);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.personal-post .feed-post-stats > span { display: inline-flex; align-items: center; }
+.personal-post .feed-heart-dot { flex: none; }
+.personal-post .feed-heart-dot svg { width: 12px; height: 12px; fill: currentColor; }
+.personal-post .post-interaction-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin: 0 20px;
-  padding: 8px 0;
+  margin: 0 var(--post-inset);
+  padding: 6px 0;
   border-top: 1px solid var(--color-divider);
 }
 
-.post-interaction-actions button {
+.personal-post .post-interaction-actions button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  min-width: 0;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 4px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  outline-offset: 1px;
 }
 
-.post-interaction-actions button:not(:disabled):hover,
-.post-interaction-actions button[aria-pressed="true"] {
+.personal-post .post-interaction-actions svg { flex: none; width: 20px; height: 20px; }
+.personal-post .post-interaction-actions button:is(:not(:disabled):hover, [aria-pressed="true"], [aria-expanded="true"]) {
   color: var(--color-action);
   background: var(--color-brand-tint);
 }
+.personal-post .post-interaction-actions button[aria-pressed="true"] svg { fill: currentColor; }
+.personal-post .post-interaction-error { margin: 4px var(--post-inset) 12px; }
 
-.post-interaction-actions button[aria-pressed="true"] svg {
-  fill: currentColor;
+.personal-post .post-comments-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 0 var(--post-inset);
+  padding: 14px 0 16px;
+  border-top: 1px solid var(--color-divider);
+  font-size: 14px;
 }
-
-.post-interaction-error {
-  margin: 4px 20px 12px;
+.personal-post .post-comments-panel > p { margin: 0; color: var(--color-muted); }
+.personal-post .post-comments-panel [role="alert"],
+.personal-post .post-interaction-error { color: var(--color-error); }
+.personal-post .post-comments-panel form {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-
-.post-comments-panel { margin: 0 20px; padding: 12px 0 18px; }
-.post-comments-panel ul { padding: 0; list-style: none; }
-.post-comments-panel li { padding: 12px 0; border-bottom: 1px solid var(--color-divider); }
-.post-comments-panel li p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.post-comments-panel form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
-.post-comments-panel textarea {
-  flex: 1 1 180px;
+.personal-post .post-comments-panel textarea {
+  flex: 1 1 160px;
   min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--color-divider);
-  border-radius: 8px;
-  background: var(--color-surface);
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background);
   color: var(--color-text);
   resize: vertical;
+  outline-offset: 1px;
+}
+.personal-post .post-comments-panel textarea::placeholder { color: var(--color-muted); }
+.personal-post .post-comments-panel .feed-primary { font-size: 14px; border-radius: 10px; }
+.personal-post .post-comments-panel > button { justify-self: start; }
+.personal-post .post-comments-panel ul { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.personal-post .post-comments-panel .feed-person { align-items: flex-start; gap: 8px; }
+.personal-post .post-comments-panel .feed-avatar { width: 34px; height: 34px; }
+.personal-post .post-comment-body {
+  width: fit-content;
+  padding: 8px 12px;
+  background: var(--color-background);
+  border-radius: 4px 14px 14px;
+}
+.personal-post .post-comment-body p { margin: 2px 0 0; white-space: pre-wrap; }
+.personal-post .post-comments-panel small { margin: 4px 0 0 12px; }
+
+@media (max-width: 600px) {
+  .personal-post .post-comments-panel textarea { font-size: 16px; }
 }
