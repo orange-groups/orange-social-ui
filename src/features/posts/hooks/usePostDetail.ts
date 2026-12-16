@@ -30,5 +30,9 @@ export function usePostDetail(postId: string) {
     setAttempt(current => current + 1)
   }
 
-  return { state: isValidId ? state : { status: 'notFound' } as const, retry }
+  function changePost(id: string, post: PersonalPost | null) {
+    if (postId.toLowerCase() === id) setState(post ? { status: 'ready', post } : { status: 'notFound' })
+  }
+
+  return { state: isValidId ? state : { status: 'notFound' } as const, retry, changePost }
 }

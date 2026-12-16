@@ -8,14 +8,16 @@ import { usePostReaction } from '../hooks/usePostReaction'
 import { usePostComments } from '../hooks/usePostComments'
 import { useSavedPosts } from '../saved-posts-context'
 import { PostCommentsPanel } from './PostCommentsPanel'
+import { PostOptions } from './PostOptions'
 import './post-interactions.css'
 
-const PRIVACY_ICONS = { public: 'globe', friends: 'friends', only_me: 'profile' } as const
+const PRIVACY_ICONS = { public: 'globe', friends: 'friends', only_me: 'lock' } as const
 
-export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen = false }: {
+export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen = false, onChange }: {
   post: PersonalPost
   linkAuthor?: boolean
   initialCommentsOpen?: boolean
+  onChange?: (id: string, post: PersonalPost | null) => void
 }) {
   const { t, i18n } = useTranslation(['social', 'home'])
   const { isLoved, reactionCount, status, toggleLove } = usePostReaction(post)
@@ -32,7 +34,10 @@ export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen
       <div>
         <strong>{linkAuthor ? <Link to={`/profile/${encodeURIComponent(post.author.id)}`}>{post.author.fullName}</Link> : post.author.fullName}</strong>
         <small>
-          <time dateTime={post.createdAt}>{date.format(new Date(post.createdAt))}</time>
+          <Link to={`/posts/${encodeURIComponent(post.id)}`}>
+            <time dateTime={post.createdAt}>{date.format(new Date(post.createdAt))}</time>
+          </Link>
+          {post.updatedAt > post.createdAt && <span>{t('postOptions.edited')}</span>}
           <span className="post-privacy">
             <FeedIcon name={PRIVACY_ICONS[post.privacy]} />
             {t(`ownPosts.${post.privacy}`)}
@@ -43,6 +48,8 @@ export function PersonalPostCard({ post, linkAuthor = false, initialCommentsOpen
         title={saveLabel} aria-pressed={isSaved} onClick={() => toggleSaved(post)}>
         <FeedIcon name="save" />
       </button>
+      {onChange && (post.permissions?.canEdit || post.permissions?.canDelete) &&
+        <PostOptions post={post} onChange={onChange} />}
     </header>
     {post.content && <p className="feed-post-copy">{post.content}</p>}
     {post.media.length > 0 && <div className="feed-media-grid">

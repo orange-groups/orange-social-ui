@@ -6,7 +6,7 @@
   font-size: 14px;
 }
 .post-launcher-row, .post-launcher-result:not(:empty), .post-composer-dialog header,
-.post-composer-author, .post-composer-author div > span, .post-composer-tools, .post-composer-tools button {
+.post-composer-author, .post-composer-tools, .post-composer-tools button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -79,8 +79,49 @@ body:has(.post-composer-dialog[open]) { overflow: hidden; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.post-composer-author div > span { gap: 5px; font-size: 13px; color: var(--color-muted); }
-.post-composer-author svg { width: 15px; height: 15px; }
+.post-audience {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  margin-top: 3px;
+  background: var(--color-background);
+  color: var(--color-text);
+  border-radius: 9px;
+  font-size: 13px;
+}
+.post-audience select { background: transparent; border: none; color: inherit; font: inherit; min-height: 34px; cursor: pointer; }
+.post-audience option { background: var(--color-surface); }
+.post-audience svg { width: 15px; height: 15px; }
+.manage-post.post-composer-dialog header { padding: 16px var(--post-gutter); }
+.manage-post.post-composer-dialog footer { display: flex; justify-content: flex-end; padding-top: 12px; gap: 8px; }
+.manage-post.post-composer-dialog footer button { width: auto; min-height: 44px; border: 0; border-radius: 12px; padding: 0 14px; font-weight: 600; }
+.manage-post footer button:not(.feed-primary) { background: var(--color-background); }
+.orange-feed .manage-post footer button.post-danger, .orange-feed .post-options-list .post-danger { color: var(--color-error); }
+.post-options { position: relative; flex: none; }
+.post-options-list {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: 100%;
+  display: grid;
+  width: max-content;
+  border-radius: 12px;
+  padding: 5px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  box-shadow: 0 6px 22px var(--color-soft-shadow);
+}
+.post-options-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  padding: 0 12px;
+  border-radius: 8px;
+}
 .post-composer-body textarea {
   display: block;
   width: 100%;

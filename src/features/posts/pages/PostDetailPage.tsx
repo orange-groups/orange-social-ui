@@ -11,7 +11,7 @@ export function PostDetailPage() {
 
 function PostDetail({ postId }: { postId: string }) {
   const { t } = useTranslation('social')
-  const { state, retry } = usePostDetail(postId)
+  const { state, retry, changePost } = usePostDetail(postId)
   usePageTitle(t('postComments.postTitle'))
 
   return <>
@@ -22,7 +22,7 @@ function PostDetail({ postId }: { postId: string }) {
       <p role="alert">{t('postComments.postError')}</p>
       <button type="button" className="feed-primary" onClick={retry}>{t('personalProfile.retry')}</button>
     </div>}
-    {state.status === 'ready' && <PersonalPostCard post={state.post} linkAuthor initialCommentsOpen />}
+    {state.status === 'ready' && <PersonalPostCard post={state.post} linkAuthor initialCommentsOpen onChange={changePost} />}
     <Link to="/home" className="feed-side-link">{t('nav.feed')}</Link>
   </>
 }

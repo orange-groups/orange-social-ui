@@ -22,7 +22,14 @@ export function SavedPostsProvider({ children }: { children: ReactNode }) {
     setNotice(isSaved || location.pathname === '/saved' ? undefined : { page: location.key })
   }
 
-  return <SavedPostsContext.Provider value={{ posts, toggleSaved }}>
+  function syncSaved(id: string, post: PersonalPost | null) {
+    setPosts(current => post
+      ? current.map(item => item.id === id ? post : item)
+      : current.filter(item => item.id !== id))
+    if (!post) setNotice(undefined)
+  }
+
+  return <SavedPostsContext.Provider value={{ posts, toggleSaved, syncSaved }}>
     {children}
     <div className="feed-toast" role="status">
       {notice?.page === location.key && <>

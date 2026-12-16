@@ -1,4 +1,11 @@
 {
+  "postOptions": {
+    "title": "Post options", "audience": "Who can see this post?",
+    "edit": "Edit post", "delete": "Delete post", "edited": "Edited",
+    "confirm": "Delete this post? The post and its comments will no longer be visible. This can’t be undone.",
+    "keepMedia": "Your attached photos and videos will stay in the post.", "pending": "Working…",
+    "error": "Couldn’t update this post. Please try again."
+  },
   "friendsList": { "loading": "Loading…", "error": "Could not load this list.", "more": "Load more" },
   "friendRequests": { "saving": "Updating request…", "error": "Could not update the friend request. Try again." },
   "profileEditor": { "edit": "Edit profile", "cancel": "Cancel", "saving": "Saving…", "success": "Personal details updated.", "error": "Could not save your personal details. Check the fields and try again." },

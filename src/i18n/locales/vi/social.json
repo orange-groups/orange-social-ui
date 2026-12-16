@@ -1,4 +1,11 @@
 {
+  "postOptions": {
+    "title": "Tùy chọn bài viết", "audience": "Ai có thể xem bài viết này?",
+    "edit": "Sửa bài viết", "delete": "Xóa bài viết", "edited": "Đã chỉnh sửa",
+    "confirm": "Xóa bài viết này? Bài viết và các bình luận sẽ không còn hiển thị. Bạn không thể hoàn tác.",
+    "keepMedia": "Ảnh và video đính kèm sẽ được giữ lại.", "pending": "Đang xử lý…",
+    "error": "Chưa thể cập nhật bài viết. Vui lòng thử lại."
+  },
   "friendsList": { "loading": "Đang tải…", "error": "Không tải được danh sách.", "more": "Xem thêm" },
   "friendRequests": { "saving": "Đang cập nhật lời mời…", "error": "Không cập nhật được lời mời kết bạn. Vui lòng thử lại." },
   "profileEditor": { "edit": "Sửa hồ sơ", "cancel": "Hủy", "saving": "Đang lưu…", "success": "Đã cập nhật thông tin cá nhân.", "error": "Không lưu được thông tin cá nhân. Kiểm tra dữ liệu rồi thử lại." },

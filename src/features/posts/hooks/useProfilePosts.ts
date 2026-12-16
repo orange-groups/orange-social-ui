@@ -64,5 +64,11 @@ export function useProfilePosts(authorId?: string) {
     setAttempt(current => current + 1)
   }
 
-  return { posts, status, cursor, moreStatus, retry, add, loadMore }
+  function changePost(id: string, updated: PersonalPost | null) {
+    setPosts(current => !updated || (authorId && updated.privacy !== 'public')
+      ? current.filter(item => item.id !== id)
+      : current.map(item => item.id === id ? updated : item))
+  }
+
+  return { posts, status, cursor, moreStatus, retry, add, changePost, loadMore }
 }
