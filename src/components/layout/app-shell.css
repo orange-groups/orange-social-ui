@@ -51,7 +51,8 @@
 .feed-header-right .notifications-badge { inset: 0 0 auto auto; }
 .feed-header-right .account-toggle { padding: 0; border: 0; background: none; border-radius: 50%; }
 .feed-header-right .account-toggle:hover { box-shadow: 0 0 0 3px var(--color-brand-tint); }
-.feed-header .mobile-search-toggle, .account-menu .appearance-controls { display: none; }
+.feed-header .mobile-search-toggle, .feed-header .mobile-chat-link, .account-menu .appearance-controls { display: none; }
+.feed-header .mobile-chat-link.active { color: var(--color-action); background: var(--color-brand-tint); }
 .feed-popover {
   position: fixed;
   inset: calc(var(--shell-top) + 6px) var(--shell-offset) auto auto;
@@ -132,7 +133,8 @@
   .feed-header-inner { display: flex; justify-content: space-between; gap: 6px; }
   .feed-header .feed-brand { font-size: 25px; gap: 6px; }
   .feed-header-inner > .feed-search, .feed-header-right > .appearance-controls { display: none; }
-  .feed-header .mobile-search-toggle { display: grid; }
+  .feed-header .mobile-search-toggle, .feed-header .mobile-chat-link { display: grid; }
+  .feed-nav a[href="/chat"] { display: none; }
   .mobile-search { inset-inline: var(--shell-gutter); width: auto; }
   .mobile-search input { font-size: 16px; }
   .mobile-search .user-search-error { position: static; }

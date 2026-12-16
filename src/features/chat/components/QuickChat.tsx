@@ -1,11 +1,13 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import { useSession } from '../../auth'
 import { FeedIcon } from '../../feed/components/FeedIcon'
 import { useFriendsList } from '../../friends'
 import { useQuickChat } from '../hooks/useQuickChat'
+import { ChatContactList } from './ChatContactList'
 import { ChatWindow } from './ChatWindow'
 import '../quick-chat.css'
 
@@ -32,8 +34,7 @@ export function QuickChat({ inbox }: { inbox: RefObject<HTMLDialogElement | null
   const isEmpty = state.status === 'ready' && !friends.length
   const people = isEmpty && me ? [me] : friends
   const active = people.find(person => person.id === chat.selectedId)
-  const visible = people.filter(user =>
-    `${user.fullName} @${user.username}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  const expandPath = active ? `/chat?user=${encodeURIComponent(active.id)}` : '/chat'
 
   function closeChat() {
     chat.select()
@@ -42,57 +43,103 @@ export function QuickChat({ inbox }: { inbox: RefObject<HTMLDialogElement | null
     else search.current?.focus()
   }
 
-  const contacts = <section className="chat-contacts feed-card" aria-label={t('chat.title')}>
-    <header>
-      <h2><FeedIcon name="chat" />{t('chat.title')}</h2>
-      {isCompact && <button type="button" className="feed-icon-button" aria-label={t('close')} onClick={closeChat}><FeedIcon name="close" /></button>}
-    </header>
-    {friends.length > 0 && <label className="chat-search">
-      <FeedIcon name="search" />
-      <input ref={search} type="search" placeholder={t('chat.search')} aria-label={t('chat.search')}
-        value={query} onChange={event => setQuery(event.target.value)} />
-    </label>}
-    <div className="chat-list">
-      {state.status === 'loading' && <p role="status">{t('friendFeed.peopleLoading')}</p>}
-      {state.status === 'error' && <p role="alert">{t('friendFeed.peopleError')} <button type="button" onClick={retry}>{t('friendFeed.retry')}</button></p>}
-      {isEmpty && <p>{t('chat.empty')}</p>}
-      {!!friends.length && !visible.length && <p role="status">{t('chat.noMatch')}</p>}
-      {visible.map(user => {
-        const thread = chat.threads[user.id]
-        const last = thread?.messages.at(-1)
-        const label = isEmpty ? t('chat.try') : user.fullName
-        return <button className="chat-contact" type="button" key={user.id} aria-label={isEmpty ? label : t('chat.open', { name: label })}
-          aria-pressed={active?.id === user.id && !chat.isMinimized} onClick={event => {
-            opener.current = event.currentTarget
-            chat.select(user.id)
-          }}>
-          <MemberAvatar user={user} />
-          <span><strong>{label}</strong>
-            <small>{thread?.draft.trim() ? `${t('chat.draft')}: ${thread.draft}` : last ? `${t('you')}: ${last.text}` : `@${user.username}`}</small>
-          </span>
-          <FeedIcon name="comment" />
-        </button>
-      })}
-      {state.status === 'ready' && state.page.nextCursor &&
-        <button type="button" disabled={more === 'loading'} onClick={() => void loadMore()}>
-          {t(more === 'error' ? 'friendFeed.retry' : more === 'loading' ? 'friendFeed.peopleLoading' : 'friendFeed.more')}
-        </button>}
-    </div>
-  </section>
+  function closeCompactDialog() {
+    if (isCompact) inbox.current?.close()
+  }
 
-  const conversation = active && <ChatWindow key={active.id} user={active} chat={chat} onClose={closeChat}
-    onBack={isCompact ? () => chat.select() : undefined} />
+  const contacts = (
+    <section className="chat-contacts feed-card" aria-label={t('chat.title')}>
+      <header>
+        <h2>
+          <FeedIcon name="chat" />
+          {t('chat.title')}
+        </h2>
+        <div className="chat-contacts-actions">
+          <Link
+            className="feed-icon-button chat-expand-link"
+            to={expandPath}
+            aria-label={t('chat.openFull')}
+            title={t('chat.openFull')}
+            onClick={closeCompactDialog}
+          >
+            <FeedIcon name="arrow" />
+          </Link>
+          {isCompact && (
+            <button
+              type="button"
+              className="feed-icon-button"
+              aria-label={t('close')}
+              onClick={closeChat}
+            >
+              <FeedIcon name="close" />
+            </button>
+          )}
+        </div>
+      </header>
+      <ChatContactList
+        people={people}
+        status={state.status}
+        isEmpty={isEmpty}
+        hasMore={state.status === 'ready' && Boolean(state.page.nextCursor)}
+        moreStatus={more}
+        query={query}
+        onQueryChange={setQuery}
+        selectedId={active?.id}
+        isSelectionActive={!chat.isMinimized}
+        searchRef={search}
+        onSelect={(user, button) => {
+          opener.current = button
+          chat.select(user.id)
+        }}
+        onRetry={retry}
+        onLoadMore={() => void loadMore()}
+      />
+    </section>
+  )
 
-  if (isCompact) return <dialog ref={inbox} className="chat-inbox" aria-label={t('chat.title')} onClose={() => chat.select()}>
-    {conversation ?? contacts}
-  </dialog>
+  const conversation = active && (
+    <ChatWindow
+      key={active.id}
+      user={active}
+      onClose={closeChat}
+      onMinimize={!isCompact ? () => chat.setMinimized(true) : undefined}
+      onBack={isCompact ? () => chat.select() : undefined}
+      expandTo={expandPath}
+      onExpand={closeCompactDialog}
+    />
+  )
 
-  return <>
-    {contacts}
-    {active && (chat.isMinimized
-      ? <button type="button" className="chat-bubble" ref={focusBubble}
-          aria-label={t('chat.open', { name: active.fullName })}
-          onClick={() => chat.setMinimized(false)}><MemberAvatar user={active} /><FeedIcon name="chat" /></button>
-      : conversation)}
-  </>
+  if (isCompact) {
+    return (
+      <dialog
+        ref={inbox}
+        className="chat-inbox"
+        aria-label={t('chat.title')}
+        onClose={() => chat.select()}
+      >
+        {conversation ?? contacts}
+      </dialog>
+    )
+  }
+
+  return (
+    <>
+      {contacts}
+      {active &&
+        (chat.isMinimized ? (
+          <button
+            type="button"
+            className="chat-bubble"
+            ref={focusBubble}
+            aria-label={t('chat.open', { name: active.fullName })}
+            onClick={() => chat.setMinimized(false)}
+          >
+            <MemberAvatar user={active} />
+            <FeedIcon name="chat" />
+          </button>
+        ) : (
+          conversation
+        ))}
+    </>
+  )
 }
