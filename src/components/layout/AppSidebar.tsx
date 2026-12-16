@@ -7,6 +7,7 @@ import { MemberAvatar } from '../common/MemberAvatar'
 const links = [
   { to: '/home', key: 'feed', icon: 'home' },
   { to: '/friends', key: 'friends', icon: 'friends' },
+  { to: '/chat', key: 'chat.title', icon: 'chat' },
   { to: '/saved', key: 'saved', icon: 'save' },
   { to: '/notifications', key: 'notifications', icon: 'bell' },
   { to: '/profile', key: 'profile', icon: 'profile' },

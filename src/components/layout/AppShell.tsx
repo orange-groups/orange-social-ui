@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AppearanceControls } from '../preferences/AppearanceControls'
 import { Brand } from '../common/Brand'
 import { MemberAvatar } from '../common/MemberAvatar'
@@ -9,6 +9,7 @@ import { AppRightRail } from './AppRightRail'
 import { useLogout, useSession } from '../../features/auth'
 import { UserSearchBar } from '../../features/users'
 import { NotificationsBell, NotificationsProvider } from '../../features/notifications'
+import { ChatProvider } from '../../features/chat'
 import { FeedIcon } from '../../features/feed/components/FeedIcon'
 import '../../features/feed/feed.css'
 import './app-shell.css'
@@ -51,22 +52,36 @@ function MobileSearch({ query }: { query: string }) {
 }
 
 export function AppShell() {
+  const { user } = useSession()
+  if (!user) return null
+  return <NotificationsProvider key={user.id}>
+    <div className="orange-feed">
+      <ChatProvider>
+        <MemberLayout />
+      </ChatProvider>
+    </div>
+  </NotificationsProvider>
+}
+
+function MemberLayout() {
   const { t } = useTranslation('home')
   const location = useLocation()
   const hasRightRail = location.pathname === '/home'
-  const { user } = useSession()
   const inbox = useRef<HTMLDialogElement>(null)
   const query = location.pathname === '/search' ? new URLSearchParams(location.search).get('q') ?? '' : ''
-  if (!user) return null
-  return <NotificationsProvider key={user.id}><div className="orange-feed">
+  return <>
     <header className="feed-header"><div className="feed-header-inner">
       <Brand className="feed-brand" to="/home" />
       <UserSearchBar key={query} initialQuery={query} />
       <div className="feed-header-right">
         <MobileSearch key={location.key} query={query} />
         <AppearanceControls />
-        {hasRightRail && <button className="feed-icon-button chat-launcher" type="button" aria-haspopup="dialog"
-          aria-label={t('chat.title')} onClick={() => inbox.current?.showModal()}><FeedIcon name="chat" /></button>}
+        {hasRightRail
+          ? <button className="feed-icon-button chat-launcher" type="button" aria-haspopup="dialog"
+              aria-label={t('chat.title')} onClick={() => inbox.current?.showModal()}><FeedIcon name="chat" /></button>
+          : <NavLink to="/chat" className="feed-icon-button mobile-chat-link" aria-label={t('chat.title')}>
+              <FeedIcon name="chat" />
+            </NavLink>}
         <NotificationsBell />
         <AccountMenu />
       </div>
@@ -76,5 +91,5 @@ export function AppShell() {
       <main className="feed-main"><Outlet /></main>
       {hasRightRail && <AppRightRail inbox={inbox} />}
     </div>
-  </div></NotificationsProvider>
+  </>
 }

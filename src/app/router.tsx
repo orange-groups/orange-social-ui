@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import App from '../App'
+import { ChatPage } from '../features/chat'
 import { HomePage } from '../features/feed/pages/HomePage'
 import { LoginPage, RegisterPage, ForgotPasswordPage, PreviewPage, NotFoundPage, GuestRoute, ProtectedRoute, useRestoreSession } from '../features/auth'
 import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
@@ -44,6 +45,7 @@ export function AppRouter() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/home" element={<HomePage />} />
+          <Route path="/chat" element={<ChatPage />} />
           <Route path="/saved" element={<HomePage />} />
           <Route path="/search" element={<UserSearchPage />} />
           <Route path="/profile" element={<ProfilePage />} />
