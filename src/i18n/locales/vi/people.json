@@ -1,0 +1,31 @@
+{
+  "friends": {
+    "tabsLabel": "Lọc mục kết nối",
+    "all": "Tất cả",
+    "requestsGroup": "Lời mời",
+    "friendsGroup": "Bạn bè",
+    "loadedCount_one": "{{count}} người",
+    "loadedCount_other": "{{count}} người",
+    "message": "Nhắn tin",
+    "emptyIncomingTitle": "Chưa có lời mời nhận được",
+    "emptyIncomingHint": "Khi có người gửi lời mời kết bạn, lời mời sẽ xuất hiện ở đây.",
+    "emptyOutgoingTitle": "Chưa có lời mời đã gửi",
+    "emptyOutgoingHint": "Lời mời bạn gửi từ tìm kiếm hoặc trang hồ sơ sẽ hiển thị tại đây.",
+    "emptyFriendsTitle": "Chưa có bạn bè nào",
+    "emptyFriendsHint": "Tìm kiếm theo tên hoặc @username để kết nối với những người bạn quen.",
+    "findPeople": "Tìm người dùng",
+    "endOfList": "Đã hiển thị toàn bộ danh sách.",
+    "moreError": "Không tải thêm được danh sách. Vui lòng thử lại."
+  },
+  "search": {
+    "subtitle": "Tìm thành viên theo tên hiển thị hoặc @username.",
+    "promptTitle": "Bắt đầu tìm kiếm",
+    "promptHint": "Nhập từ 2 đến 100 ký tự (tên hoặc @username) vào ô tìm kiếm.",
+    "emptyTitle": "Không có kết quả cho “{{query}}”",
+    "emptyHint": "Thử kiểm tra chính tả, rút gọn từ khóa hoặc tìm bằng @username.",
+    "moreError": "Không tải thêm được kết quả. Vui lòng thử lại.",
+    "endOfResults": "Đã hiển thị tất cả kết quả phù hợp.",
+    "resultsCount_one": "Đã tải {{count}} kết quả",
+    "resultsCount_other": "Đã tải {{count}} kết quả"
+  }
+}

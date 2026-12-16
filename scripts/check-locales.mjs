@@ -7,7 +7,7 @@ function flatten(value, prefix = '') {
     return typeof entry === 'string' ? [[path, entry]] : Object.entries(flatten(entry, path))
   }))
 }
-for (const namespace of ['common', 'auth', 'landing', 'home', 'social']) {
+for (const namespace of ['common', 'auth', 'landing', 'home', 'social', 'people']) {
   const read = language => flatten(JSON.parse(fs.readFileSync(new URL(`../src/i18n/locales/${language}/${namespace}.json`, import.meta.url), 'utf8')))
   const vi = read('vi')
   const en = read('en')

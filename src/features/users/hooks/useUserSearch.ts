@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { FriendRelationship } from '../../friends'
 import { searchUsers } from '../api/users.api'
 import type { UserSearchPageData } from '../api/users.api'
 
@@ -25,7 +26,21 @@ export function useUserSearch(query: string) {
 
   function retry() {
     setState({ status: 'loading' })
+    setMoreStatus('idle')
     setAttempt(current => current + 1)
+  }
+
+  function updateRelationship(userId: string, relationship: FriendRelationship) {
+    setState(current => {
+      if (current.status !== 'ready') return current
+      return {
+        status: 'ready',
+        page: {
+          ...current.page,
+          items: current.page.items.map(user => user.id === userId ? { ...user, relationship } : user),
+        },
+      }
+    })
   }
 
   async function loadMore() {
@@ -50,5 +65,5 @@ export function useUserSearch(query: string) {
     }
   }
 
-  return { state, retry, loadMore, moreStatus }
+  return { state, retry, loadMore, moreStatus, updateRelationship }
 }
