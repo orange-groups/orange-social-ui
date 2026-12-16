@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PersonalProfile, PersonalProfilePatch } from '../api/personal-profile.api'
+import { PersonalProfileDetails } from './PersonalProfileDetails'
+import { ProfileDialog } from './ProfileDialog'
 
 export function PersonalProfileForm({ profile, onSave, onCancel }: {
   profile: PersonalProfile
@@ -35,14 +37,33 @@ export function PersonalProfileForm({ profile, onSave, onCancel }: {
     }
   }
 
-  return <form className="social-form" onSubmit={event => void submit(event)} aria-busy={isSaving}>
-    <label>{t('personalProfile.fullName')}<input value={fullName} onChange={event => setFullName(event.target.value)} autoComplete="name" maxLength={150} required disabled={isSaving} /></label>
-    <label>{t('personalProfile.bio')}<textarea value={bio} onChange={event => setBio(event.target.value)} maxLength={200} rows={3} disabled={isSaving} /></label>
-    <label>{t('profile.birthday')}<input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} min="0001-01-01" max={latestBirthday} disabled={isSaving} /></label>
-    {hasError && <p role="alert" className="social-feedback">{t('profileEditor.error')}</p>}
-    <div className="social-actions">
-      <button className="feed-primary" disabled={!canSave || isSaving}>{isSaving ? t('profileEditor.saving') : t('profile.save')}</button>
-      <button type="button" disabled={isSaving} onClick={onCancel}>{t('profileEditor.cancel')}</button>
-    </div>
-  </form>
+  return <ProfileDialog title={t('profileEditor.edit')} isBusy={isSaving} onClose={onCancel}>
+    <PersonalProfileDetails />
+    <form className="profile-form" onSubmit={event => void submit(event)} aria-busy={isSaving}>
+      <label>
+        {t('personalProfile.fullName')}
+        <input value={fullName} onChange={event => setFullName(event.target.value)} autoComplete="name" maxLength={150} required disabled={isSaving} />
+      </label>
+      <label>
+        <span className="profile-field-meta">
+          <span>{t('personalProfile.bio')}</span>
+          <span className="profile-field-count">{bio.length} / 200</span>
+        </span>
+        <textarea value={bio} onChange={event => setBio(event.target.value)} maxLength={200} rows={3} disabled={isSaving} />
+      </label>
+      <label>
+        {t('profile.birthday')}
+        <input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} min="0001-01-01" max={latestBirthday} disabled={isSaving} />
+      </label>
+      {hasError && <p role="alert" className="profile-feedback">{t('profileEditor.error')}</p>}
+      <div className="profile-form-actions">
+        <button type="submit" className="feed-primary" disabled={!canSave || isSaving}>
+          {isSaving ? t('profileEditor.saving') : t('profile.save')}
+        </button>
+        <button type="button" className="profile-btn" disabled={isSaving} onClick={onCancel}>
+          {t('profileEditor.cancel')}
+        </button>
+      </div>
+    </form>
+  </ProfileDialog>
 }
