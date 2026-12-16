@@ -5,6 +5,7 @@ import { useNotifications } from '../notifications-context'
 
 export function useNotificationsInbox() {
   const { unreadCount, revision, invalidate } = useNotifications()
+  const [unreadOnly, setUnreadOnly] = useState(false)
   const [items, setItems] = useState<NotificationItem[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
   const [loadedRevision, setLoadedRevision] = useState<number | null>(null)
@@ -14,10 +15,11 @@ export function useNotificationsInbox() {
   const [isUpdating, setIsUpdating] = useState(false)
   const updateLock = useRef(false)
   const moreRequest = useRef<AbortController | null>(null)
+  const refreshLimit = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     const controller = new AbortController()
-    void getNotifications(controller.signal).then(
+    void getNotifications(controller.signal, { unreadOnly, limit: refreshLimit.current }).then(
       page => {
         if (controller.signal.aborted) return
         setItems(page.items)
@@ -32,7 +34,19 @@ export function useNotificationsInbox() {
       controller.abort()
       moreRequest.current?.abort()
     }
-  }, [revision])
+  }, [revision, unreadOnly])
+
+  function changeFilter(next: boolean) {
+    if (next === unreadOnly) return
+    setUnreadOnly(next)
+    setItems([])
+    setCursor(null)
+    setLoadedRevision(null)
+    setListError(false)
+    setActionError(false)
+    setMoreStatus('idle')
+    refreshLimit.current = undefined
+  }
 
   async function loadMore() {
     if (loadedRevision !== revision || !cursor || moreRequest.current) return
@@ -40,18 +54,18 @@ export function useNotificationsInbox() {
     moreRequest.current = controller
     setMoreStatus('loading')
     try {
-      const page = await getNotifications(controller.signal, cursor)
+      const page = await getNotifications(controller.signal, { unreadOnly, cursor })
       if (controller.signal.aborted) return
-      setItems(current => {
-        const ids = new Set(current.map(item => item.id))
-        return [...current, ...page.items.filter(item => !ids.has(item.id))]
-      })
+      const newItems = new Map(page.items.map(item => [item.id, item]))
+      for (const item of items) newItems.delete(item.id)
+      refreshLimit.current = items.length + newItems.size
+      setItems(current => [...current, ...newItems.values()])
       setCursor(page.nextCursor)
       setMoreStatus('idle')
     } catch {
       if (!controller.signal.aborted) setMoreStatus('error')
     } finally {
-      moreRequest.current = null
+      if (moreRequest.current === controller) moreRequest.current = null
     }
   }
 
@@ -61,8 +75,13 @@ export function useNotificationsInbox() {
     setIsUpdating(true)
     setActionError(false)
     try {
-      if (id) await markNotificationRead(id)
-      else await markAllNotificationsRead()
+      if (id) {
+        await markNotificationRead(id)
+        setItems(current => current.map(item => item.id === id ? { ...item, isRead: true } : item))
+      } else {
+        await markAllNotificationsRead()
+        setItems(current => current.map(item => item.isRead ? item : { ...item, isRead: true }))
+      }
       invalidate()
     } catch {
       setActionError(true)
@@ -78,7 +97,9 @@ export function useNotificationsInbox() {
   }
 
   return {
-    items, unreadCount, listError, actionError, isUpdating, retry, markRead, loadMore,
+    items, unreadCount, listError, actionError,
+    isUpdating, unreadOnly, changeFilter,
+    retry, markRead, loadMore,
     isLoading: loadedRevision === null && !listError,
     canLoadMore: !!cursor && loadedRevision === revision,
     moreStatus,

@@ -3,7 +3,7 @@ import { apiRequest } from '../../../lib/api-client'
 export type NotificationItem = {
   id: string
   type: string
-  actor: { id: string; fullName: string } | null
+  actor: { id: string; fullName: string; avatarUrl: string | null } | null
   content: string
   target: { type: 'friend_request' | 'user' | 'post'; id: string } | null
   isRead: boolean
@@ -12,9 +12,14 @@ export type NotificationItem = {
 
 type NotificationPage = { items: NotificationItem[]; nextCursor: string | null }
 
-export function getNotifications(signal: AbortSignal, cursor?: string) {
-  const query = cursor ? `?${new URLSearchParams({ cursor })}` : ''
-  return apiRequest<NotificationPage>(`/notifications${query}`, { signal })
+type NotificationQuery = { unreadOnly: boolean; cursor?: string; limit?: number }
+
+export function getNotifications(signal: AbortSignal, { unreadOnly, cursor, limit }: NotificationQuery) {
+  const query = new URLSearchParams()
+  if (unreadOnly) query.set('unreadOnly', 'true')
+  if (cursor) query.set('cursor', cursor)
+  if (limit) query.set('limit', String(Math.min(limit, 50)))
+  return apiRequest<NotificationPage>(query.size ? `/notifications?${query}` : '/notifications', { signal })
 }
 
 export function getUnreadCount(signal: AbortSignal) {
