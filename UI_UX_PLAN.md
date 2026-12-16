@@ -1,6 +1,6 @@
 # Orange — kế hoạch UI/UX
 
-Mục tiêu: mở `/home` là thấy nội dung, liên hệ được với bạn bè mà không rời bảng tin. Giữ màu cam, nền kem, chữ Be Vietnam Pro và các biến màu sáng/tối hiện có. Phạm vi đợt này là giao diện thành viên ở bản local.
+Mục tiêu: mở `/home` là thấy nội dung, có thể mở trò chuyện ngay trên bảng tin hoặc chuyển sang trang tin nhắn. Giữ màu cam, nền kem, chữ Be Vietnam Pro và các biến màu sáng/tối hiện có. Phạm vi: giao diện bản local, tiếng Việt và tiếng Anh.
 
 ## Đợt 1 · Bảng tin và nhắn tin nhanh — đã triển khai local
 
@@ -15,14 +15,22 @@ Mục tiêu: mở `/home` là thấy nội dung, liên hệ được với bạn
 
 Kết quả trên Chrome với dữ liệu thử: không tràn ngang ở 320, 390, 760, 768, 1050, 1051 và 1366px. Khi có tin, bài đầu tiên bắt đầu ở 367px trên khung 390 × 844. Đã kiểm tra VI/EN, sáng/tối, đóng bằng Escape, chuyển người chat, tin dài, nháp, tải thêm, danh sách trống và thử lại khi lỗi. `npm run lint`, `npm run check:locales`, `npm run build` đều đạt.
 
-Trước khi triển khai: kiểm tra lại bằng tài khoản thật với dữ liệu và quyền truy cập thực tế. Khi chưa có liên hệ, chọn “Nhắn thử cho mình” để thử giao diện. Rời `/home` hoặc tải lại trang sẽ xóa tin và bản nháp của chat thử.
+Khi chưa có liên hệ, chọn “Nhắn thử cho mình” để thử giao diện.
 
-## Đợt 2 · Các màn hình liên quan
+## Đợt 2 · Các màn hình liên quan — đã triển khai local
 
-1. Hồ sơ: ưu tiên ảnh, tên, tiểu sử, bài viết. Đưa thao tác xóa ảnh vào menu và tách cài đặt tài khoản khỏi nội dung công khai.
-2. Bạn bè và tìm kiếm: liên kết sang hồ sơ và điểm mở chat, giảm độ nổi bật của hành động hủy kết bạn. Thử tình huống chưa có bạn, chưa có yêu cầu và kết quả nhiều trang.
-3. Thông báo và đã lưu: phân biệt đã đọc/chưa đọc, nhóm theo ngày, đồng bộ tiêu đề và trạng thái rỗng. Xác nhận nguồn bài đã lưu vì bản local còn dùng dữ liệu xem trước.
-4. Trang giới thiệu và xác thực: rà lại các đường dẫn, thông điệp đăng ký/giữ chỗ, chiều cao biểu mẫu và độ nhất quán thương hiệu trên bản triển khai.
+| Màn hình | Thay đổi |
+| --- | --- |
+| `/profile`, `/profile/:userId` | Ưu tiên ảnh bìa, ảnh đại diện, tên, tiểu sử và bài viết. Tách sửa hồ sơ và đổi mật khẩu sang hai hộp thoại riêng. Có thể sao chép liên kết công khai. |
+| `/friends`, `/search` | Lọc danh sách bạn và lời mời, tìm theo tên hoặc @username, gửi/nhận lời và hủy lời mời đã gửi. Mở hồ sơ hoặc nhắn tin với bạn bè. |
+| `/notifications` | Nhóm theo ngày địa phương, lọc bằng `unreadOnly` trên API, tải thêm theo con trỏ. Đánh dấu từng mục hoặc tất cả đã đọc và đồng bộ số chưa đọc ở chuông và tiêu đề trang. |
+| `/saved` | Lưu tạm bài từ bảng tin, hồ sơ hoặc trang chi tiết. Tìm theo tác giả/nội dung, lọc bài có media hoặc chỉ văn bản, bỏ lưu và hoàn tác. Mở bài gốc để xem dữ liệu mới nhất. |
+| `/`, đăng ký, đăng nhập, khôi phục mật khẩu | Thu gọn biểu mẫu, thống nhất lời mời tạo tài khoản với luồng đăng ký hiện tại, cải thiện menu di động, điều hướng bàn phím và phản hồi lỗi. |
+| `/chat`, `/chat?user=<id>` | Dùng chung tin và bản nháp theo từng liên hệ với chat nhanh. Trên điện thoại, chuyển giữa danh sách và cuộc trò chuyện. Nếu bạn bè nằm ngoài trang đầu, kiểm tra quan hệ qua hồ sơ công khai. |
+
+Tin nhắn và bài đã lưu chỉ nằm trong bộ nhớ của giao diện thành viên theo từng tài khoản. Chuyển giữa các trang thành viên vẫn giữ dữ liệu; tải lại trang, rời khu vực thành viên hoặc đăng xuất sẽ xóa dữ liệu. Tin nhắn không được gửi tới người nhận. Backend chưa hỗ trợ xóa ảnh đại diện, từ chối lời mời hoặc hủy kết bạn nên giao diện chưa cung cấp các thao tác đó.
+
+Kiểm tra trên Chrome bằng dữ liệu thử: giao diện từ 320 đến 1366px, VI/EN, sáng/tối, nội dung dài, phân trang, danh sách trống, lỗi và thử lại, chuyển từ chat nhanh sang trang tin nhắn, lưu/hoàn tác và đăng xuất. Trước khi phát hành, kiểm tra lại với tài khoản thật, quyền truy cập và kết nối realtime của thông báo.
 
 ## Đợt 3 · Khi có hợp đồng chat từ backend
 
