@@ -16,6 +16,8 @@ export function useChatThread(peerId?: string, initial?: Conversation, onSummary
   const [draft, setDraft] = usePrivateDraft(`chat:${peerId ?? initial?.id}`, '')
   const [sendStatus, setSendStatus] = useState<'idle' | 'sending' | 'error' | 'blocked'>('idle')
   const pending = useRef(false), history = useRef<Message[]>([])
+  // Only history responses confirm that all messages through this ID were fetched.
+  const syncedThrough = useRef<string | undefined>(undefined)
   const [unseen, setUnseen] = useState<Message[]>([])
   const summary = useRef(onSummary)
   useEffect(() => { summary.current = onSummary })
@@ -35,19 +37,20 @@ export function useChatThread(peerId?: string, initial?: Conversation, onSummary
         const conv = opened.conversation
         setConversation(conv); if (conv) summary.current?.(conv); setCanSend(opened.canSend); setLoadedRelationship(relationship)
         if (conv) {
-          const latest = history.current.at(-1)
-          let next = await messages(conv.id, request.signal, latest ? { after: latest.id } : {})
+          const latest = syncedThrough.current
+          let next = await messages(conv.id, request.signal, latest ? { after: latest } : {})
           let received = next.items
           // Drain reconnect gaps, including outages longer than a single server page.
           const seen = new Set<string>()
           while (latest && next.nextCursor && !seen.has(next.nextCursor)) {
             seen.add(next.nextCursor)
-            next = await messages(conv.id, request.signal, { after: received.at(-1)?.id ?? latest.id })
+            next = await messages(conv.id, request.signal, { after: received.at(-1)?.id ?? latest })
             if (!next.items.length) break
             received = merge(received, next.items)
           }
           if (!request.isCurrent()) return
           if (latest) { const known = new Set(history.current.map(item => item.id)); const incoming = received.filter(item => !known.has(item.id) && item.senderId !== request.userId); if (incoming.length) setUnseen(previous => merge(previous, incoming)) }
+          syncedThrough.current = received.at(-1)?.id ?? latest
           history.current = merge(history.current, received); setItems(history.current)
           if (!latest) setCursor(next.nextCursor)
         }
