@@ -13,7 +13,7 @@ import './chat.css'
 export function ChatPage() {
   const { user } = useSession(), { t } = useTranslation('social'), realtime = useChatRealtime()
   const [params, setParams] = useSearchParams()
-  const peer = params.get('with') ?? undefined
+  const peer = params.get('with') ?? params.get('user') ?? undefined
   const [selected, setSelected] = useState<Conversation>()
   const load = useCallback((signal: AbortSignal, cursor?: string) => conversations(signal, cursor), [])
   const list = usePagedResource(`chat:${user?.id}`, load)
@@ -51,9 +51,17 @@ export function ChatPage() {
     </div>
   </section>
 }
-function ChatThread({ peerId, initial, onSummary }: { peerId?: string; initial?: Conversation; onSummary: (conversation: Conversation) => void }) {
+export function ChatThread({ peerId, initial, onSummary, compact = false }: { peerId?: string; initial?: Conversation; onSummary?: (conversation: Conversation) => void; compact?: boolean }) {
   const { t } = useTranslation('social'), { user } = useSession(), thread = useChatThread(peerId, initial, onSummary)
   const viewport = useRef<HTMLDivElement>(null), mark = useRef(thread.markRead)
+  const latest = thread.items.at(-1)
+  const lastSeen = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    const root = viewport.current
+    if (!root || !latest || latest.id === lastSeen.current) return
+    if (!lastSeen.current || latest.senderId === user?.id) root.scrollTop = root.scrollHeight
+    lastSeen.current = latest.id
+  }, [latest, user?.id])
   useEffect(() => { mark.current = thread.markRead })
   const typingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null), realtime = useChatRealtime()
   useEffect(() => {
@@ -81,7 +89,7 @@ function ChatThread({ peerId, initial, onSummary }: { peerId?: string; initial?:
   }
   const peerRead = thread.items.find(item => item.id === thread.conversation?.peerLastReadMessageId)?.sequence
   return <section className="chat-thread" aria-label={t('chat.messages')}>
-    <h2>{thread.conversation?.peer?.fullName ?? t('chat.messages')}</h2>
+    {!compact && <h2>{thread.conversation?.peer?.fullName ?? t('chat.messages')}</h2>}
     <p role="status">{thread.online ? t('chat.online') : t('chat.presenceUnknown')}{thread.typing && ` · ${t('chat.typing')}`}</p>
     {thread.status === 'loading' && <p role="status">{t('personalProfile.loading')}</p>}
     {thread.status === 'error' && <p role="alert">{t('chat.loadError')} <button className="feature-control" type="button" onClick={thread.retry}>{t('personalProfile.retry')}</button></p>}
@@ -97,7 +105,12 @@ function ChatThread({ peerId, initial, onSummary }: { peerId?: string; initial?:
     {thread.items.length > 0 && <button className="feature-control" type="button" onClick={() => viewport.current?.scrollTo({ top: viewport.current.scrollHeight, behavior: 'smooth' })}>{t('chat.latest')}</button>}
     {!thread.canSend && thread.status !== 'loading' && <p role="status">{t('chat.blocked')}</p>}
     <form onSubmit={event => { event.preventDefault(); void thread.send() }}>
-      <label>{t('chat.compose')}<textarea className="feature-field" value={thread.draft} maxLength={5000} disabled={!thread.canSend || thread.sendStatus === 'sending'} onChange={event => {
+      <label><span className={compact ? 'sr-only' : undefined}>{t('chat.compose')}</span><textarea className="feature-field" placeholder={t('chat.compose')} rows={compact ? 1 : 3} value={thread.draft} maxLength={5000} disabled={!thread.canSend || thread.sendStatus === 'sending'} onKeyDown={event => {
+        if (compact && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+          event.preventDefault()
+          void thread.send()
+        }
+      }} onChange={event => {
         thread.type(event.target.value)
         if (typingTimeout.current) clearTimeout(typingTimeout.current)
         const receiver = peerId ?? thread.conversation?.peer?.id

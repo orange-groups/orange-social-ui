@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../lib/api-client'
 import { useSession } from '../../auth'
 import { useRelationshipRevision } from '../../friends'
-import { getPost } from '../../posts/api/posts.api'
+import { lookupPosts } from '../../posts/api/posts.api'
 import type { PersonalPost } from '../../posts'
 import { getFriendsFeed, getRecommendedFeed } from '../api/feed.api'
 
@@ -25,14 +25,7 @@ export function useFeedPage(mode: 'friends' | 'recommended') {
         let page: Page
         if (previous?.key === key && previous.attempt === attempt && previous.page) {
           // Revalidate permissions without creating a new ranked session or changing displayed order.
-          const items: PersonalPost[] = []
-          for (let offset = 0; offset < previous.page.items.length; offset += 4) {
-            const batch = await Promise.all(previous.page.items.slice(offset, offset + 4).map(async post => {
-              try { return await getPost(post.id, signal) }
-              catch (error) { if (error instanceof ApiError && [403, 404].includes(error.status)) return null; throw error }
-            }))
-            items.push(...batch.filter((item): item is PersonalPost => !!item))
-          }
+          const items = await lookupPosts(previous.page.items.map(post => post.id), signal)
           page = { ...previous.page, items }
         } else page = await load(signal)
         if (!controller.signal.aborted) { setResult({ key, attempt, revision, page }); setMore('idle') }

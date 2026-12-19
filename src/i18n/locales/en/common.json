@@ -30,5 +30,6 @@
   "pageTitle": "{{title}} — Orange",
   "homeTitle": "Orange — A social network for real people",
   "homeDescription": "Orange brings you real connections, meaningful conversations, and a feed that knows when to stop.",
-  "checkingSession": "Checking your session…"
+  "checkingSession": "Checking your session…",
+  "loadingPage": "Loading page…"
 }

@@ -35,7 +35,13 @@ export function useSavedPost({ postId, initialSaved }: { postId: string; initial
     versions.set(postId, (versions.get(postId) ?? 0) + 1)
     try {
       const value = await setSaved(postId, !saved, request.signal)
-      if (request.isCurrent() && request.userId === owner) { cache.set(postId, value.saved); revision++; emit(); setStatus('idle') }
+      if (request.isCurrent() && request.userId === owner) {
+        cache.set(postId, value.saved)
+        revision++
+        emit()
+        setStatus('idle')
+        return value.saved
+      }
     } catch { if (request.isCurrent()) setStatus('error') }
     finally { if (request.isCurrent()) pending.current = false; request.finish() }
   }

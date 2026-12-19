@@ -14,7 +14,10 @@ export function PostCard({ post, update }: { post: FeedPost; update: (post: Feed
  const [editing, setEditing] = useState(false)
  const [editText, setEditText] = useState(post.text ?? '')
  const [confirmDelete, setConfirmDelete] = useState(false)
- const privacy = post.privacy ?? 'public'
+  const privacy = post.privacy ?? 'public'
+  const shareData = privacy !== 'public' ? undefined : post.contentKey
+    ? { url: new URL(`/home#feed-post-${post.id}`, window.location.origin).href }
+    : post.text?.trim() ? { text: post.text } : undefined
  function react(next: 'like' | 'love') { update({ ...post, reaction: post.reaction === next ? undefined : next, likes: post.likes + (post.reaction === next ? -1 : post.reaction ? 0 : 1) }) }
  function addComment() { if (!comment.trim()) return; update({ ...post, comments: [...post.comments, { id: Date.now(), text: comment.trim(), parentId: replyTo?.id, depth: replyTo ? replyTo.depth + 1 : 1 }] }); setComment(''); setReplyTo(undefined) }
   return <article className="feed-card feed-post-card" id={`feed-post-${post.id}`}>
@@ -25,7 +28,7 @@ export function PostCard({ post, update }: { post: FeedPost; update: (post: Feed
   {post.own && <div className="feed-manage"><label>{t('privacy')}<select aria-label={t('privacy')} value={privacy} onChange={event => update({ ...post, privacy: event.target.value as FeedPost['privacy'] })}><option value="public">{t('public')}</option><option value="friends">{t('friendsOnly')}</option><option value="onlyMe">{t('onlyMe')}</option></select></label><button onClick={() => { setEditText(post.text ?? ''); setEditing(true) }}>{t('editPost')}</button><button onClick={() => setConfirmDelete(true)}>{t('deletePost')}</button></div>}
   {confirmDelete && <div className="feed-delete-confirm"><span>{t('deleteConfirm')}</span><button onClick={() => setConfirmDelete(false)}>{t('cancel')}</button><button onClick={() => update({ ...post, deleted: true })}>{t('deletePost')}</button></div>}
   <div className="feed-post-stats"><span><span className="feed-heart-dot">♥</span> {t('likes', { count: post.likes })}</span><span>{t('comments', { count: post.comments.length })}</span></div>
-   <FeedPostActions post={post} onReact={react} commentsId={commentsId} isCommentsOpen={open} onToggleComments={() => setOpen(current => !current)} />
+   <FeedPostActions reaction={post.reaction} shareData={shareData} onReact={react} commentsId={commentsId} isCommentsOpen={open} onToggleComments={() => setOpen(current => !current)} />
    <div id={commentsId} hidden={!open}>{open && <div className="feed-comments">{post.comments.map(item => <div className="feed-comment-item" style={{ marginLeft: `${(item.depth - 1) * 20}px` }} key={item.id}><strong>{t('you')}</strong><p>{item.text}</p>{item.depth < 3 && <button onClick={() => setReplyTo(item)}>{t('reply')}</button>}</div>)}{replyTo && <div className="feed-reply-to">{t('replyingTo', { name: t('you') })}<button onClick={() => setReplyTo(undefined)}>{t('cancel')}</button></div>}<form onSubmit={event => { event.preventDefault(); addComment() }}><input aria-label={t('commentPlaceholder')} placeholder={t('commentPlaceholder')} value={comment} maxLength={1000} onChange={event => setComment(event.target.value)} /><button className="feed-primary" disabled={!comment.trim()}>{t('send')}</button></form></div>}</div>
  </article>
 }

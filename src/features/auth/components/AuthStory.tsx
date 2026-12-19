@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next'
-import { AuthBrand } from './AuthBrand'
+import { Brand } from '../../../components/common/Brand'
 import { AuthIcon } from './AuthIcon'
 
 export function AuthStory() {
   const { t } = useTranslation('auth')
   return (
     <aside className="auth-story" aria-label={t('story.label')}>
-      <AuthBrand />
+      <Brand />
       <div className="auth-story-copy">
         <p className="auth-eyebrow"><span />{t('story.eyebrow')}</p>
         <h2>{t('story.title')}<br /><span>{t('story.titleAccent')}</span></h2>

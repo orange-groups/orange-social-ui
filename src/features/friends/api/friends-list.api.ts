@@ -1,7 +1,7 @@
 import { apiRequest } from '../../../lib/api-client'
 
 export type FriendsListKind = 'friends' | 'incoming' | 'outgoing'
-type UserSummary = { id: string; username: string; fullName: string; avatarUrl: string | null }
+export type UserSummary = { id: string; username: string; fullName: string; avatarUrl: string | null }
 type FriendItem = UserSummary & { friendsSince: string }
 type RequestItem = { id: string; user: UserSummary; createdAt: string }
 type Page<T> = { items: T[]; nextCursor: string | null; hasMore: boolean }

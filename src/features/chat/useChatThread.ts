@@ -13,7 +13,7 @@ export function useChatThread(peerId?: string, initial?: Conversation, onSummary
   const [canSend, setCanSend] = useState(false), [items, setItems] = useState<Message[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading'), [more, setMore] = useState<'idle' | 'loading' | 'error'>('idle')
   const [cursor, setCursor] = useState<string | null>(null), [attempt, setAttempt] = useState(0)
-  const [draft, setDraft] = usePrivateDraft(`chat:${peerId ?? initial?.id}`, '')
+  const [draft, setDraft] = usePrivateDraft(`chat:${peerId ?? initial?.peer?.id ?? initial?.id}`, '')
   const [sendStatus, setSendStatus] = useState<'idle' | 'sending' | 'error' | 'blocked'>('idle')
   const pending = useRef(false), history = useRef<Message[]>([])
   // Only history responses confirm that all messages through this ID were fetched.

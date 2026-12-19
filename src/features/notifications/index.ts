@@ -1,3 +1,5 @@
 export { NotificationsProvider } from './components/NotificationsProvider'
 export { NotificationsBell } from './components/NotificationsBell'
+export { NotificationsInbox } from './components/NotificationsInbox'
 export { useNotificationsInbox } from './hooks/useNotificationsInbox'
+export { useNotifications } from './notifications-context'
