@@ -46,3 +46,6 @@ img { display: block; max-width: 100%; }
 button, select { font: inherit; }
 button, a, select { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--color-action); outline-offset: 4px; }
+
+.orange-brand { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: var(--ink); font-size: 30px; line-height: 1; letter-spacing: -.065em; font-weight: 700; text-decoration: none; }
+.orange-brand svg { width: 1.12em; height: auto; color: var(--orange); }

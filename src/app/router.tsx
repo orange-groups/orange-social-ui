@@ -1,20 +1,26 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import App from '../App'
-import { ChatPage } from '../features/chat/ChatPage'
-import { SavedPage } from '../features/saved/SavedPage'
-import { HomePage } from '../features/feed/pages/HomePage'
 import { LoginPage, RegisterPage, ForgotPasswordPage, PreviewPage, NotFoundPage, GuestRoute, ProtectedRoute, useRestoreSession } from '../features/auth'
 import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
 import { CheckEmailPage } from '../features/auth/pages/CheckEmailPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
-import { ProfilePage } from '../features/social/pages/ProfilePage'
-import { PublicProfilePage } from '../features/social/pages/PublicProfilePage'
-import { FriendsPage } from '../features/social/pages/FriendsPage'
-import { NotificationsPage } from '../features/social/pages/NotificationsPage'
-import { UserSearchPage } from '../features/users'
-import { PostDetailPage } from '../features/posts'
-import { AppShell } from '../components/layout/AppShell'
+
+function memberPage(name: keyof typeof import('./memberPages')) {
+  return lazy(async () => ({ default: (await import('./memberPages'))[name] }))
+}
+
+const AppShell = memberPage('AppShell')
+const HomePage = memberPage('HomePage')
+const ChatPage = memberPage('ChatPage')
+const SavedPage = memberPage('SavedPage')
+const ProfilePage = memberPage('ProfilePage')
+const PublicProfilePage = memberPage('PublicProfilePage')
+const FriendsPage = memberPage('FriendsPage')
+const NotificationsPage = memberPage('NotificationsPage')
+const UserSearchPage = memberPage('UserSearchPage')
+const PostDetailPage = memberPage('PostDetailPage')
 
 function RouteEffects() {
   const { pathname, hash } = useLocation()
@@ -39,32 +45,36 @@ function RouteEffects() {
 
 export function AppRouter() {
   useRestoreSession()
+  const { t } = useTranslation('common')
   return (
-    <><RouteEffects /><Routes>
-      <Route path="/" element={<App />} />
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AppShell />}>
-          <Route path="/home" element={<HomePage />} />
-          <Route path="/chat" element={<ChatPage />} />
-          <Route path="/saved" element={<SavedPage />} />
-          <Route path="/search" element={<UserSearchPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/profile/:userId" element={<PublicProfilePage />} />
-          <Route path="/friends" element={<FriendsPage />} />
-          <Route path="/notifications" element={<NotificationsPage />} />
-          <Route path="/posts/:postId" element={<PostDetailPage />} />
-        </Route>
-      </Route>
-      <Route element={<GuestRoute />}>
-        <Route path="/login" element={<LoginPage />} />
-      </Route>
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/verify-email" element={<VerifyEmailPage />} />
-      <Route path="/check-email" element={<CheckEmailPage />} />
-      <Route path="/reset-password" element={<ResetPasswordPage />} />
-      <Route path="/preview" element={<PreviewPage />} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes></>
+    <Suspense fallback={<div className="auth-session-checking" role="status">{t('loadingPage')}</div>}>
+      <RouteEffects />
+      <Routes>
+          <Route path="/" element={<App />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AppShell />}>
+              <Route path="/home" element={<HomePage />} />
+              <Route path="/chat" element={<ChatPage />} />
+              <Route path="/saved" element={<SavedPage />} />
+              <Route path="/search" element={<UserSearchPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/profile/:userId" element={<PublicProfilePage />} />
+              <Route path="/friends" element={<FriendsPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/posts/:postId" element={<PostDetailPage />} />
+            </Route>
+          </Route>
+          <Route element={<GuestRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+          </Route>
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/check-email" element={<CheckEmailPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/preview" element={<PreviewPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   )
 }

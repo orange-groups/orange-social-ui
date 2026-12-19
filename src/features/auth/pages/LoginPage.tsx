@@ -9,7 +9,7 @@ export function LoginPage() {
   const { state } = useLocation()
   return (
     <AuthLayout title={t('login.title')} description={t('login.description')}>
-      {state?.passwordChanged === true && <p role="status">{t('changePassword.success')}</p>}
+      {state?.passwordChanged === true && <div className="auth-feedback" role="status"><p>{t('changePassword.success')}</p></div>}
       <LoginForm />
       <div className="auth-register"><span>{t('login.noAccount')}</span><Link className="auth-text-button" to="/register">{t('login.register')}<AuthIcon name="arrow" /></Link></div>
     </AuthLayout>

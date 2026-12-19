@@ -1,4 +1,14 @@
 {
+  "gallery": {
+    "title": "Xem ảnh", "open": "Mở ảnh {{number}} toàn màn hình", "position": "Ảnh {{number}} / {{total}}",
+    "previous": "Ảnh trước", "next": "Ảnh tiếp theo", "error": "Không tải được ảnh này."
+  },
+  "postOptions": {
+    "title": "Tùy chọn bài viết", "audience": "Ai có thể xem bài viết này?",
+    "edit": "Sửa bài viết", "delete": "Xóa bài viết", "edited": "Đã chỉnh sửa",
+    "confirm": "Xóa bài viết này? Bài viết và các bình luận sẽ không còn hiển thị. Bạn không thể hoàn tác.",
+    "pending": "Đang xử lý…", "error": "Chưa thể cập nhật bài viết. Vui lòng thử lại."
+  },
   "friendsList": {
     "loading": "Đang tải…",
     "error": "Không tải được danh sách.",
@@ -45,6 +55,8 @@
     }
   },
   "ownPosts": {
+    "create": "Tạo bài viết",
+    "resume": "Mở bản nháp",
     "content": "Bạn muốn chia sẻ điều gì?",
     "attach": "Thêm ảnh hoặc video",
     "remove": "Gỡ {{name}}",
@@ -138,6 +150,8 @@
     "comment": "Hà Bảo Ngọc đã bình luận về bài viết của bạn"
   },
   "profile": {
+    "privateHint": "Tên và giới thiệu hiển thị trên hồ sơ. Email và ngày sinh không hiển thị công khai.",
+    "closeDialog": "Đóng",
     "title": "Trang cá nhân",
     "description": "Quản lý thông tin và nội dung của bạn.",
     "subtitle": "Chào mừng đến với góc nhỏ của Quang.",

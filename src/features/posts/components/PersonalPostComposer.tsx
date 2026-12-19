@@ -1,39 +1,142 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { MemberAvatar } from '../../../components/common/MemberAvatar'
+import { useSession } from '../../auth'
+import { FeedIcon } from '../../feed/components/FeedIcon'
 import { useAccountRequest } from '../../../hooks/useAccountRequest'
-import { AttachmentEditor } from '../../media/AttachmentEditor'
 import { useManagedMedia } from '../../media/useManagedMedia'
+import { AttachmentEditor } from '../../media/AttachmentEditor'
 import { createManagedPost } from '../api/posts.api'
 import type { PersonalPost } from '../api/posts.api'
+import { PostAudience } from './PostAudience'
+import './personal-post-composer.css'
 
-export function PersonalPostComposer({ onPublish, showProfileLink = false }: { onPublish?: (post: PersonalPost) => void; showProfileLink?: boolean }) {
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const VIDEO_TYPES = ['video/mp4', 'video/webm']
+const MAX_LENGTH = 5000
+
+export function PersonalPostComposer({ onPublish, showProfileLink = false }: {
+  onPublish?: (post: PersonalPost) => void
+  showProfileLink?: boolean
+}) {
   const { t } = useTranslation(['social', 'home'])
-  const [content, setContent] = useState(''), [privacy, setPrivacy] = useState<PersonalPost['privacy']>('public')
+  const { user } = useSession()
+  const titleId = useId()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const editor = useRef<HTMLTextAreaElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const [content, setContent] = useState('')
+  const [privacy, setPrivacy] = useState<PersonalPost['privacy']>('public')
+  const media = useManagedMedia()
+  const begin = useAccountRequest()
   const [status, setStatus] = useState<'idle' | 'posting' | 'success' | 'error'>('idle')
-  const media = useManagedMedia(), begin = useAccountRequest(), pending = useRef(false)
+  const pending = useRef(false)
   const attempt = useRef<{ payload: string; id: string } | null>(null)
-  async function submit() {
-    if (pending.current || (!content.trim() && !media.items.length)) return
-    const request = begin(); pending.current = true; setStatus('posting')
+  const isPosting = status === 'posting'
+  const hasDraft = Boolean(content.trim() || media.items.length)
+
+  function openComposer(withMedia = false) {
+    setStatus('idle')
+    setIsOpen(true)
+    dialog.current?.showModal()
+    editor.current?.focus()
+    if (withMedia) picker.current?.click()
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending.current || !hasDraft) return
+    const request = begin()
+    pending.current = true
+    setStatus('posting')
     try {
       const { assetIds } = await media.upload(request.signal)
+      if (!request.isCurrent()) return
       const payload = JSON.stringify({ content: content.trim(), privacy, assetIds })
       if (attempt.current?.payload !== payload) attempt.current = { payload, id: crypto.randomUUID() }
       const post = await createManagedPost(content.trim(), privacy, assetIds, attempt.current.id, request.signal)
       if (!request.isCurrent()) return
-      onPublish?.(post); setContent(''); media.clear(); attempt.current = null; setStatus('success')
-    } catch { if (request.isCurrent()) setStatus('error') }
-    finally { if (request.isCurrent()) pending.current = false; request.finish() }
+      onPublish?.(post)
+      setContent('')
+      setPrivacy('public')
+      media.clear()
+      attempt.current = null
+      setStatus('success')
+      dialog.current?.close()
+    } catch {
+      if (request.isCurrent()) setStatus('error')
+    } finally {
+      if (request.isCurrent()) pending.current = false
+      request.finish()
+    }
   }
-  return <form className="feed-card feed-composer" onSubmit={event => { event.preventDefault(); void submit() }}>
-    <textarea value={content} maxLength={5000} rows={2} disabled={status === 'posting'} aria-label={t('ownPosts.content')} placeholder={t('ownPosts.content')} onChange={event => setContent(event.target.value)} />
-    <AttachmentEditor media={media} disabled={status === 'posting'} />
-    <div className="feed-composer-bottom">
-      <select className="feature-field" aria-label={t('postManage.privacy')} value={privacy} disabled={status === 'posting'} onChange={event => setPrivacy(event.target.value as PersonalPost['privacy'])}>{(['public', 'friends', 'only_me'] as const).map(value => <option key={value} value={value}>{t(`ownPosts.${value}`)}</option>)}</select>
-      <button className="feed-primary" disabled={status === 'posting' || (!content.trim() && !media.items.length)}>{t(status === 'posting' ? 'ownPosts.posting' : 'ownPosts.publish')}</button>
+
+  if (!user) return null
+
+  return <>
+    <div className="feed-card post-launcher">
+      <div className="post-launcher-row">
+        <MemberAvatar user={user} />
+        <button type="button" className="post-launcher-prompt" aria-haspopup="dialog" onClick={() => openComposer()}>
+          {hasDraft ? t('ownPosts.resume') : <>
+            <span>{t('ownPosts.content')}</span>
+            <span>{t('ownPosts.create')}</span>
+          </>}
+        </button>
+        <button type="button" className="feed-icon-button" aria-haspopup="dialog" onClick={() => openComposer(true)}
+          aria-label={t('ownPosts.attach')} title={t('ownPosts.attach')}><FeedIcon name="photo" /></button>
+      </div>
+      <div className="post-launcher-result" role="status">
+        {status === 'success' && <>
+          <FeedIcon name="check" />{t('ownPosts.posted')}
+          {showProfileLink && <Link className="social-text-link" to="/profile">{t('friendFeed.myPosts', { ns: 'home' })}</Link>}
+        </>}
+      </div>
     </div>
-    {status === 'error' && <p className="feed-upload-error" role="alert">{t('ownPosts.publishError')}</p>}
-    {status === 'success' && <p role="status">{t('ownPosts.posted')}{showProfileLink && <> <Link to="/profile">{t('friendFeed.myPosts', { ns: 'home' })}</Link></>}</p>}
-  </form>
+    <dialog className="post-composer-dialog" ref={dialog} aria-labelledby={titleId}
+      onCancel={event => { if (pending.current) event.preventDefault() }}
+      onClose={() => setIsOpen(false)}
+      onClick={event => { if (event.target === event.currentTarget && !pending.current) event.currentTarget.close() }}>
+      <form onSubmit={event => void submit(event)}>
+        <header>
+          <h2 id={titleId}>{t('ownPosts.create')}</h2>
+          <button type="button" className="feed-icon-button" aria-label={t('close', { ns: 'home' })}
+            disabled={isPosting} onClick={() => dialog.current?.close()}><FeedIcon name="close" /></button>
+        </header>
+        <div className="post-composer-body">
+          <div className="post-composer-author">
+            <MemberAvatar user={user} />
+            <div>
+              <strong>{user.fullName}</strong>
+              <PostAudience value={privacy} onChange={setPrivacy} disabled={isPosting} />
+            </div>
+          </div>
+          <textarea ref={editor} value={content} maxLength={MAX_LENGTH} rows={4} disabled={isPosting}
+            aria-label={t('ownPosts.content')} placeholder={t('ownPosts.content')}
+            onChange={event => setContent(event.target.value)} />
+          {isOpen && (media.items.length > 0 || media.invalid) && <AttachmentEditor media={media} disabled={isPosting} showPicker={false} />}
+        </div>
+        <footer>
+          {status === 'error' && <p role="alert">{t('ownPosts.publishError')}</p>}
+          <div className="post-composer-tools">
+            <button type="button" disabled={isPosting} onClick={() => picker.current?.click()}>
+              <FeedIcon name="photo" />{t('ownPosts.attach')}
+            </button>
+            <input type="file" hidden ref={picker} multiple accept={[...IMAGE_TYPES, ...VIDEO_TYPES].join(',')}
+              disabled={isPosting} onChange={event => {
+                media.attach(event.currentTarget.files)
+                event.currentTarget.value = ''
+              }} />
+            <span>{content.length} / {MAX_LENGTH}</span>
+          </div>
+          <button type="submit" className="feed-primary" aria-live="polite" disabled={isPosting || !hasDraft}>
+            {t(isPosting ? 'ownPosts.posting' : 'ownPosts.publish')}
+          </button>
+        </footer>
+      </form>
+    </dialog>
+  </>
 }

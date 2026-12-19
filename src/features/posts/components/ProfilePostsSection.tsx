@@ -17,7 +17,7 @@ function ProfilePostsSection({ authorId }: { authorId?: string }) {
   const { posts, status, cursor, moreStatus, retry, add, loadMore } = useProfilePosts(authorId)
   const titleId = authorId ? 'public-posts-title' : 'own-posts-title'
 
-  return <section className="social-card social-stack" aria-labelledby={titleId}>
+  return <section className="social-stack profile-posts" aria-labelledby={titleId}>
     <h2 id={titleId}>{t(authorId ? 'publicPosts.title' : 'profile.posts')}</h2>
     {!authorId && <PersonalPostComposer onPublish={add} />}
     {status === 'loading' && <p role="status">{t('ownPosts.loading')}</p>}
