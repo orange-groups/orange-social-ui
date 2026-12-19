@@ -1,4 +1,14 @@
 {
+  "gallery": {
+    "title": "Photo viewer", "open": "Open photo {{number}} full screen", "position": "Photo {{number}} of {{total}}",
+    "previous": "Previous photo", "next": "Next photo", "error": "Could not load this photo."
+  },
+  "postOptions": {
+    "title": "Post options", "audience": "Who can see this post?",
+    "edit": "Edit post", "delete": "Delete post", "edited": "Edited",
+    "confirm": "Delete this post? The post and its comments will no longer be visible. This can’t be undone.",
+    "pending": "Working…", "error": "Couldn’t update this post. Please try again."
+  },
   "friendsList": {
     "loading": "Loading…",
     "error": "Could not load this list.",
@@ -45,6 +55,8 @@
     }
   },
   "ownPosts": {
+    "create": "Create post",
+    "resume": "Resume draft",
     "content": "What would you like to share?",
     "attach": "Add photos or a video",
     "remove": "Remove {{name}}",
@@ -138,6 +150,8 @@
     "comment": "Hà Bảo Ngọc commented on your post"
   },
   "profile": {
+    "privateHint": "Your name and bio appear on your profile. Your email and birthday are private.",
+    "closeDialog": "Close",
     "title": "Your profile",
     "description": "Manage your details and content.",
     "subtitle": "Welcome to Quang's little corner.",

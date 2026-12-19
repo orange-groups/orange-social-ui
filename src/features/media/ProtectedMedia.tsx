@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
+import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiBlobRequest } from '../../lib/api-client'
 import { useSession } from '../auth'
 import { useRelationshipRevision } from '../friends'
 
-export function ProtectedMedia({ url, type = 'image', alt, onLoad, className, loading = 'lazy' }: {
+export function ProtectedMedia({ url, type = 'image', alt, onLoad, className, loading = 'lazy', wrapImage }: {
   url: string
   type?: 'image' | 'video'
   alt: string
   onLoad?: () => void
   className?: string
   loading?: 'eager' | 'lazy'
+  wrapImage?: (image: ReactElement) => ReactElement
 }) {
   const { t } = useTranslation('social')
   const { user } = useSession()
@@ -35,7 +37,7 @@ export function ProtectedMedia({ url, type = 'image', alt, onLoad, className, lo
   if (current?.failed) return <div role="alert"><p>{t('media.loadError')}</p><button className="feature-control" type="button" onClick={() => setAttempt(value => value + 1)}>{t('personalProfile.retry')}</button></div>
   if (!current?.url) return <span role="status">{t('media.loading')}</span>
   const failed = () => setResult(previous => previous?.key === key ? { key, failed: true } : previous)
-  return type === 'video'
-    ? <video className={className} src={current.url} controls preload="metadata" aria-label={alt} onLoadedData={onLoad} onError={failed} />
-    : <img className={className} src={current.url} alt={alt} onLoad={onLoad} onError={failed} loading={loading} />
+  if (type === 'video') return <video className={className} src={current.url} controls preload="metadata" aria-label={alt} onLoadedData={onLoad} onError={failed} />
+  const image = <img className={className} src={current.url} alt={alt} onLoad={onLoad} onError={failed} loading={loading} />
+  return wrapImage ? wrapImage(image) : image
 }

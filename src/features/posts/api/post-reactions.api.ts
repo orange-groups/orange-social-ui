@@ -1,14 +1,16 @@
 import { apiRequest } from '../../../lib/api-client'
+import type { PersonalPost } from './posts.api'
 
 export type PostReactionState = {
   postId: string
   reactionCount: number
-  currentUserReaction: 'love' | null
+  currentUserReaction: PersonalPost['currentUserReaction']
 }
 
-export function setPostLove(postId: string, isLoved: boolean, signal?: AbortSignal) {
+export function setPostReaction(postId: string, type: PostReactionState['currentUserReaction'], signal: AbortSignal) {
   return apiRequest<PostReactionState>(`/posts/${encodeURIComponent(postId)}/reaction`, {
-    method: isLoved ? 'PUT' : 'DELETE',
+    method: type ? 'PUT' : 'DELETE',
+    body: type ? JSON.stringify({ type }) : undefined,
     signal,
   })
 }

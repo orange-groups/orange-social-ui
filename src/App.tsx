@@ -1,218 +1,122 @@
-import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useEffect } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { AppearanceControls } from './components/preferences/AppearanceControls'
-import { usePageTitle } from './hooks/usePageTitle'
-import type { FormEvent } from 'react'
+import { Brand } from './components/common/Brand'
+import { useSession } from './features/auth'
+import { FeedIcon } from './features/feed/components/FeedIcon'
+import { LandingNav } from './features/landing/components/LandingNav'
+import { PhotoPreview } from './features/landing/components/PhotoPreview'
 import { people } from './features/landing/landing.data'
+import { usePageTitle } from './hooks/usePageTitle'
 import './App.css'
 
-
-
-function Logo() {
-  const { t } = useTranslation('landing')
-  return (
-    <a className="logo" href="#top" aria-label={t('logoLabel')}>
-      <span className="logo-mark">{t('logoMark')}</span>
-      <span>{t('wordmark')}</span>
-    </a>
-  )
-}
+const FEATURES = [
+  { icon: 'photo', title: 'featureFeedTitle', description: 'featureFeedDescription' },
+  { icon: 'friends', title: 'featureGroupsTitle', description: 'featureGroupsDescription' },
+  { icon: 'heart', title: 'featureAttentionTitle', description: 'featureAttentionDescription' },
+] as const
 
 function App() {
-  const { t, i18n } = useTranslation('landing')
+  const { t } = useTranslation('landing')
   const { t: common } = useTranslation('common')
+  const { status } = useSession()
+  const isSignedIn = status === 'authenticated'
+  const destination = isSignedIn ? '/home' : '/register'
+  const actionLabel = t(isSignedIn ? 'openFeed' : 'join')
   usePageTitle(common('homeTitle'))
   useEffect(() => {
     document.querySelector('meta[name="description"]')?.setAttribute('content', common('homeDescription'))
   }, [common])
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [email, setEmail] = useState('')
-  const [joined, setJoined] = useState(false)
-  const [liked, setLiked] = useState(false)
-
-  const joinWaitlist = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (email.trim()) setJoined(true)
-  }
 
   return (
-    <main id="top">
-      <nav className="nav shell" aria-label={t('navLabel')}>
-        <Logo />
-        <button
-          className="menu-button"
-          type="button"
-          aria-label={t(menuOpen ? 'menuClose' : 'menuOpen')}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((value) => !value)}
-        >
-          <span />
-          <span />
-        </button>
-        <div className={`nav-links ${menuOpen ? 'is-open' : ''}`}>
-          <Link to="/login" onClick={() => setMenuOpen(false)}>{t('login')}</Link>
-          <Link to="/register" onClick={() => setMenuOpen(false)}>{t('register')}</Link>
-          <a href="#inside" onClick={() => setMenuOpen(false)}>{t('inside')}</a>
-          <a href="#values" onClick={() => setMenuOpen(false)}>{t('values')}</a>
-          <a href="#community" onClick={() => setMenuOpen(false)}>{t('community')}</a>
-          <Link className="button button-small button-dark" to="/register" onClick={() => setMenuOpen(false)}>{t('register')}</Link>
-        </div>
-        <AppearanceControls />
-      </nav>
-
-      <section className="hero shell">
-        <div className="hero-copy">
-          <div className="eyebrow"><span />{t('eyebrow')}</div>
-          <h1>{t('heroTitle')} <em>{t('heroAccent')}</em></h1>
-          <p className="hero-description">{t('heroDescription')} </p>
-          <div className="hero-actions">
-            <a className="button button-primary" href="#join">{t('reserve')} <span aria-hidden="true">→</span></a>
-            <a className="text-link" href="#inside">{t('explore')} <span aria-hidden="true">↓</span></a>
-          </div>
-          <div className="people-row">
-            <div className="avatar-stack">
-              {people.map((person) => <img key={person.name} src={person.avatar} alt={t('memberAlt', { name: person.name })} />)}
+    <div className="landing" id="top">
+      <LandingNav isSignedIn={isSignedIn} />
+      <main>
+        <section className="hero shell" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <p className="eyebrow">
+              <svg aria-hidden="true" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <path d="M13 2v22M2 13h22M5 5l16 16M5 21 21 5" />
+              </svg>
+              {t('eyebrow')}
+            </p>
+            <h1 id="hero-title">{t('heroTitle')}<br />
+              <em>{t('heroAccent')}
+                <svg aria-hidden="true" viewBox="0 0 290 24" fill="currentColor">
+                  <path d="M2 16Q125-9 276 8Q300 13 281 15Q131 5 9 22Q-1 23 2 16" />
+                </svg>
+              </em>
+            </h1>
+            <p className="hero-description">{t('heroDescription')}</p>
+            <div className="hero-actions">
+              <Link className="landing-button" to={destination}>{actionLabel}<FeedIcon name="arrow" /></Link>
+              <a className="explore-link" href="#inside">{t('explore')}<FeedIcon name="arrow" /></a>
             </div>
-            <p><strong>{t('peopleCount')}</strong><br />{t('peopleNote')}</p>
-          </div>
-        </div>
-
-        <div className="hero-visual" aria-label={t('feedPreview')}>
-          <div className="sun-disc" />
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="phone">
-            <div className="phone-top">
-              <span className="mini-logo">{t('logoMark')}</span>
-              <span className="feed-title">{t('forYou')}</span>
-              <span className="profile-dot" />
+            <div className="people-row">
+              <div className="avatar-stack" aria-hidden="true">
+                {people.map(person => <img key={person.name} src={person.avatar} alt="" width="40" height="40" />)}
+              </div>
+              <p><strong>{t('peopleCount')}</strong> {t('peopleNote')}</p>
             </div>
-            <article className="feed-post">
-              <div className="post-author">
-                <img src={people[0].avatar} alt={t('postAuthor')} />
-                <div><strong>{t('postAuthor')}</strong><span>{t('postTime')}</span></div>
-                <button type="button" aria-label={t('more')}>•••</button>
-              </div>
-              <p>{t('postCopy')}</p>
-              <img className="post-image" src="https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?auto=format&fit=crop&w=900&q=85" alt={t('postAlt')} />
-              <div className="post-actions">
-                <button className={liked ? 'liked' : ''} type="button" onClick={() => setLiked((value) => !value)}>
-                  {t(liked ? 'liked' : 'like')} · {new Intl.NumberFormat(i18n.resolvedLanguage, { notation: 'compact' }).format(liked ? 2500 : 2400)}
-                </button>
-                <button type="button">{t('comments')}</button>
-              </div>
-            </article>
-            <div className="home-indicator" />
           </div>
-          <div className="floating-note note-top"><strong>{t('noAds')}</strong><span>{t('onlyYou')}</span></div>
-          <div className="floating-note note-bottom"><span className="pulse" /><strong>{t('conversations')}</strong></div>
-        </div>
-      </section>
+          <PhotoPreview />
+        </section>
 
-      <section className="ticker" aria-label={t('tickerLabel')}>
-        <div>
-          <span>{t('scrollLess')}</span><b>✳</b><span>{t('liveMore')}</span><b>✳</b><span>{t('connectMore')}</span><b>✳</b><span>{t('scrollLess')}</span><b>✳</b><span>{t('liveMore')}</span>
-        </div>
-      </section>
+        <section className="inside" id="inside" aria-labelledby="inside-title">
+          <svg className="landing-wave" viewBox="0 0 1440 62" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="currentColor" d="M0 34C230-47 448 65 746 32S1214-18 1440 38V62H0Z" />
+          </svg>
+          <div className="shell">
+            <h2 id="inside-title"><Trans t={t} i18nKey="insideTitle" components={{ accent: <em /> }} /></h2>
+            <div className="feature-list">
+              {FEATURES.map(feature => (
+                <article key={feature.title}>
+                  <FeedIcon name={feature.icon} />
+                  <h3>{t(feature.title)}</h3>
+                  <p>{t(feature.description)}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
 
-      <section className="inside shell section" id="inside">
-        <div className="section-heading">
-          <span className="section-number">{t('sectionOne')}</span>
+        <section className="landing-section shell" id="values">
+          <img loading="lazy" width="900" height="650" src="/images/friends.webp" alt={t('friendsAlt')} />
           <div>
-            <p className="kicker">{t('inside')}</p>
-            <h2>{t('insideTitle')}<br />{t('insideConnector')} <em>{t('insideAccent')}</em></h2>
-          </div>
-        </div>
-        <div className="feature-layout">
-          <div className="feature-image-wrap">
-            <img src="https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=1200&q=85" alt={t('friendsAlt')} />
-            <span>{t('madeFor')}<br />{t('realLife')}</span>
-          </div>
-          <div className="feature-list">
-            <article>
-              <span>{t('sectionOne')}</span>
-              <div><h3>{t('featureFeedTitle')}</h3><p>{t('featureFeedDescription')}</p></div>
-            </article>
-            <article>
-              <span>{t('sectionTwo')}</span>
-              <div><h3>{t('featureGroupsTitle')}</h3><p>{t('featureGroupsDescription')}</p></div>
-            </article>
-            <article>
-              <span>{t('sectionThree')}</span>
-              <div><h3>{t('featureAttentionTitle')}</h3><p>{t('featureAttentionDescription')}</p></div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section className="values section" id="values">
-        <div className="shell values-grid">
-          <div className="values-copy">
-            <p className="kicker">{t('beliefEyebrow')}</p>
-            <h2>{t('beliefTitle')} <em>{t('beliefAccent')}</em>{' '}{t('beliefEnd')}</h2>
-            <p>{t('beliefDescription')}</p>
-          </div>
-          <div className="quote-card">
-            <div className="quote-mark">“</div>
+            <p className="eyebrow">{t('beliefEyebrow')}</p>
+            <h2>{t('beliefTitle')} <em>{t('beliefAccent')}</em> {t('beliefEnd')}</h2>
             <blockquote>{t('quote')}</blockquote>
             <div className="quote-person">
-              <img src={people[2].avatar} alt={t('quoteAuthor')} />
+              <img src={people[2].avatar} alt="" width="40" height="40" />
               <div><strong>{t('quoteAuthor')}</strong><span>{t('quoteRole')}</span></div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="community shell section" id="community">
-        <div className="community-copy">
-          <span className="section-number">{t('sectionTwo')}</span>
-          <p className="kicker">{t('communityEyebrow')}</p>
-          <h2>{t('communityTitle')}<br />{t('communityEnd')}</h2>
-          <p>{t('communityDescription')}</p>
-          <a className="text-link" href="#join">{t('communityJoin')} <span aria-hidden="true">→</span></a>
-        </div>
-        <div className="portrait-grid">
-          <img className="portrait-tall" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=700&q=85" alt={t('outdoorAlt')} />
-          <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=500&q=85" alt={t('portraitAlt')} />
-          <div className="stat-tile"><strong>{t('cityCount')}</strong><span>{t('cityLabel')}<br />{t('cityNote')}</span></div>
-        </div>
-      </section>
-
-      <section className="join" id="join">
-        <div className="join-shape shape-left" />
-        <div className="join-shape shape-right" />
-        <div className="join-content">
-          <p className="kicker">{t('joinEyebrow')}</p>
-          <h2>{t('joinTitle')}<br /><em>{t('joinAccent')}</em></h2>
-          <p>{t('joinDescription')}</p>
-          {joined ? (
-            <div className="success-message" role="status">{t('joinPreview')}</div>
-          ) : (
-            <form onSubmit={joinWaitlist}>
-              <label className="sr-only" htmlFor="email">{t('emailLabel')}</label>
-              <input id="email" name="email" type="email" inputMode="email" autoComplete="email" required placeholder={t('emailPlaceholder')} value={email} onChange={(event) => setEmail(event.target.value)} />
-              <button type="submit">
-                {t('joinSubmit')} <span aria-hidden="true">→</span>
-              </button>
-            </form>
-          )}
-          <small>{t('joinNote')}</small>
-        </div>
-      </section>
-
-      <footer className="footer">
-        <div className="shell footer-main">
-          <div><Logo /><p>{t('footerDescription')}</p></div>
-          <div className="footer-links">
-            <div><span>{t('brand')}</span><a href="#inside">{t('about')}</a><a href="#community">{t('community')}</a><a href="#join">{t('waitlist')}</a></div>
-            <div><span>{t('follow')}</span><a href="#top">{t('instagram')}</a><a href="#top">{t('tiktok')}</a><a href="#top">{t('threads')}</a></div>
-            <div><span>{t('information')}</span><a href="#top">{t('privacy')}</a><a href="#top">{t('terms')}</a><a href="mailto:hello@orange.social">{t('contact')}</a></div>
+        <section className="landing-section shell" id="community">
+          <div>
+            <p className="eyebrow">{t('communityEyebrow')}</p>
+            <h2>{t('communityTitle')} <em>{t('communityEnd')}</em></h2>
+            <p>{t('communityDescription')}</p>
+            <Link className="landing-button" to={destination}>{actionLabel}<FeedIcon name="arrow" /></Link>
           </div>
+          <img loading="lazy" width="940" height="670" src="/images/hike.webp" alt={t('outdoorAlt')} />
+        </section>
+      </main>
+
+      <footer className="landing-footer" id="join">
+        <div className="shell">
+          <Brand to="/#top" />
+          <span>{t('copyright')}</span>
+          <div className="footer-links">
+            <a href="mailto:hello@orange.social">{t('contact')}</a>
+            {!isSignedIn && <Link to="/login">{t('login')}</Link>}
+            <Link to={destination}>{actionLabel}</Link>
+          </div>
+          <a href="#top" aria-label={t('logoLabel')}><FeedIcon name="arrow" /></a>
         </div>
-        <div className="shell footer-bottom"><span>{t('copyright')}</span><span>{t('madeIn')}</span></div>
       </footer>
-    </main>
+    </div>
   )
 }
 

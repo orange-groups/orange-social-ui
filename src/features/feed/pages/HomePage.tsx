@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { usePageTitle } from '../../../hooks/usePageTitle'
-import { StoryStrip } from '../../stories/StoryStrip'
+import { StoryStrip } from '../../stories'
 import { FriendsFeed } from '../components/FriendsFeed'
 import { PersonalPostComposer } from '../../posts'
 import '../feed.css'
@@ -11,10 +11,8 @@ export function HomePage() {
   usePageTitle(pageTitle)
   return <>
     <h1 className="sr-only">{pageTitle}</h1>
-    <>
-      <StoryStrip />
-      <PersonalPostComposer showProfileLink />
-      <FriendsFeed />
-    </>
+    <StoryStrip />
+    <PersonalPostComposer showProfileLink />
+    <FriendsFeed />
   </>
 }

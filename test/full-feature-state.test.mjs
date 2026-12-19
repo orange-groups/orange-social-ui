@@ -68,26 +68,76 @@ test('late chat reconciliation after account switch does not publish private con
   const current=render();assert.equal(current.conversation,null);assert.equal(current.items.length,0);assert.equal(summaries.length,0);env.driver.close()
 })
 
+test('story retries reuse the same upload and publish IDs after transient failures', async () => {
+  const env = runtime(), uploads = [], publications = [], created = []
+  const { useStoryDraft } = loadTs('src/features/stories/hooks/useStoryDraft.ts', {
+    react: env.react,
+    '../../../lib/api-client': env.api,
+    '../../../hooks/useAccountRequest': env.request,
+    '../../media/media.api': {
+      uploadAsset: async (_file, purpose, id) => {
+        uploads.push({ purpose, id })
+        if (uploads.length === 1) throw new env.api.ApiError('metadata unavailable', 502)
+        return { id: 'completed-asset' }
+      },
+    },
+    '../stories.api': {
+      createStory: async (assetId, _caption, _audience, id) => {
+        publications.push({ assetId, id })
+        if (publications.length === 1) throw new Error('lost response')
+        return { id }
+      },
+    },
+  }, { crypto: { randomUUID } })
+  const render = () => env.driver.render(() => useStoryDraft(item => created.push(item)))
+  render().choose(new Blob(['photo'], { type: 'image/png' }))
+  await render().publish()
+  assert.equal(render().stage, 'failed')
+  await render().publish()
+  assert.equal(render().stage, 'failed')
+  await render().publish()
+  assert.equal(uploads.length, 2)
+  assert.equal(uploads[0].purpose, 'story')
+  assert.deepEqual(uploads[0], uploads[1])
+  assert.equal(publications.length, 2)
+  assert.equal(publications[0].assetId, 'completed-asset')
+  assert.deepEqual(publications[0], publications[1])
+  assert.notEqual(uploads[0].id, publications[0].id)
+  assert.deepEqual(created, [{ id: publications[0].id }])
+  env.driver.close()
+})
+
 test('story view starts only after image load in visible focused tab, never owner, and listeners clean up',async()=>{
   for(const author of ['B','A']) {
     const env=runtime(),listeners=new Map(),windowListeners=new Map();let visibility='hidden',focused=false,views=0,viewed=0
-    const document={get visibilityState(){return visibility},hasFocus:()=>focused,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}}
+    const document={get hidden(){return visibility !== 'visible'},hasFocus:()=>focused,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}}
     const window={setInterval:()=>1,setTimeout:()=>2,addEventListener:(name,fn)=>windowListeners.set(name,fn),removeEventListener:(name,fn)=>{if(windowListeners.get(name)===fn)windowListeners.delete(name)}}
-    const jsx=(type,props)=>({type,props})
-    const Viewer=loadTs('src/features/stories/StoryViewer.tsx',{react:{...env.react,useCallback:fn=>fn},'react/jsx-runtime':{jsx,jsxs:jsx},'react-i18next':{useTranslation:()=>({t:key=>key})},'../../hooks/useAccountRequest':env.request,'../../hooks/usePagedResource':{usePagedResource:()=>({})},'../auth':{useSession:env.session.useSession},'../friends':{useRelationshipRevision:()=>0},'../media/ProtectedMedia':{ProtectedMedia:'ProtectedMedia'},'./stories.api':{story:async()=>({id:'story',author:{id:author,fullName:'Author'},mediaUrl:'/media/assets/a/content',createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+60000).toISOString()}),viewStory:async()=>{views++},deleteStory:async()=>{},storyViewers:async()=>({})}},{document,window,clearInterval:()=>{},clearTimeout:()=>{}}).StoryViewer
-    const render=()=>env.driver.render(()=>Viewer({id:'story',onClose:()=>{},onRemoved:()=>{},onViewed:()=>viewed++}))
-    let tree=render();await flush();tree=render();assert.equal(views,0)
-    function find(node){if(!node||typeof node!=='object')return; if(node.type==='ProtectedMedia')return node;for(const child of [node.props?.children].flat(Infinity)){const found=find(child);if(found)return found}}
-    const image=find(tree);assert.ok(image);image.props.onLoad();render();assert.equal(views,0)
-    visibility='visible';listeners.get('visibilitychange')?.();assert.equal(views,0)
-    focused=true;windowListeners.get('focus')?.();await flush();assert.equal(views,author==='A'?0:1);assert.equal(viewed,author==='A'?0:1)
-    windowListeners.get('focus')?.();await flush();assert.equal(views,author==='A'?0:1)
+    const { useStoryViewer }=loadTs('src/features/stories/hooks/useStoryViewer.ts',{
+      react:{...env.react,useEffectEvent:fn=>fn},'../../../lib/api-client':env.api,
+      './useStoryImage':{useStoryImage:path=>path && {src:'blob:test'}},
+      '../stories.api':{
+        story:async()=>({id:'story',author:{id:author},mediaUrl:'/media/assets/a/content',expiresAt:new Date(Date.now()+60000).toISOString()}),
+        viewStory:async()=>{views++},
+      },
+    },{document,window,clearInterval:()=>{},clearTimeout:()=>{}})
+    const render=()=>env.driver.render(()=>useStoryViewer('story','A',()=>viewed++,()=>{}))
+    render();await flush();assert.equal(render().image,undefined);assert.equal(views,0)
+    visibility='visible';listeners.get('visibilitychange')();await flush()
+    const slide=render();assert.equal(slide.image.src,'blob:test');assert.equal(views,0)
+    slide.onLoad();render();assert.equal(views,0)
+    focused=true;windowListeners.get('focus')();await flush();render();await flush();render()
+    assert.equal(views,author==='A'?0:1);assert.equal(viewed,author==='A'?0:1)
+    windowListeners.get('focus')();await flush();render();assert.equal(views,author==='A'?0:1)
     env.driver.close();assert.equal(listeners.size,0);assert.equal(windowListeners.size,0)
   }
 })
 test('recommended page preserves visible items on middle-page errors, requires refresh for expired session and rechecks relations in place',async()=>{
   const env=runtime();let relation=0,loads=0,failure=500,checks=[]
-  const hook=loadTs('src/features/feed/hooks/useFeedPage.ts',{react:env.react,'../../../lib/api-client':env.api,'../../auth':{useSession:env.session.useSession},'../../friends':{useRelationshipRevision:()=>relation},'../../posts/api/posts.api':{getPost:async id=>{checks.push(id);if(id==='lost')throw new env.api.ApiError('hidden',404);return{id}}},'../api/feed.api':{getRecommendedFeed:async(_signal,cursor)=>{loads++;if(cursor)throw new env.api.ApiError('page failed',failure);return{items:[{id:'keep'},{id:'lost'}],nextCursor:'session:2',hasMore:true,mode:'ranked'}},getFriendsFeed:async()=>{throw Error('wrong feed called')}}},{AbortSignal,setInterval:()=>1,clearInterval:()=>{},document:{visibilityState:'visible'}}).useFeedPage
+  const posts=loadTs('src/features/posts/api/posts.api.ts',{'../../../lib/api-client':{apiRequest:async(path,init)=>{
+    assert.equal(path,'/posts/lookup');assert.equal(init.method,'POST');assert.equal(init.signal.aborted,false)
+    const {ids}=JSON.parse(init.body);checks.push(...ids);return ids.filter(id=>id!=='lost').map(id=>({id}))
+  }}})
+  const hook=loadTs('src/features/feed/hooks/useFeedPage.ts',{react:env.react,'../../../lib/api-client':env.api,'../../auth':{useSession:env.session.useSession},'../../friends':{useRelationshipRevision:()=>relation},'../../posts/api/posts.api':posts,'../api/feed.api':{getRecommendedFeed:async(_signal,cursor)=>{loads++;if(cursor)throw new env.api.ApiError('page failed',failure);return{items:[{id:'keep'},{id:'lost'}],nextCursor:'session:2',hasMore:true,mode:'ranked'}},getFriendsFeed:async()=>{throw Error('wrong feed called')}}},{AbortSignal,setInterval:()=>1,clearInterval:()=>{},document:{visibilityState:'visible'}}).useFeedPage
   const render=()=>env.driver.render(()=>hook('recommended'))
   render();await flush();let page=render();assert.equal(page.feedMode,'ranked')
   await page.loadMore();page=render();assert.equal(page.more,'error');assert.equal(page.items.length,2)
@@ -107,12 +157,20 @@ test('actual ChatRealtimeProvider config aligns WebSocket transport, refreshes t
 })
 test('CROSS-08 account-keyed notification provider aborts late unread/list/page responses and removes socket/timer/listeners',async()=>{
   const env=runtime(),jsx=(type,props,key)=>({type,props,key})
-  const Shell=loadTs('src/components/layout/AppShell.tsx',{'react/jsx-runtime':{jsx,jsxs:jsx},'react-i18next':{useTranslation:()=>({t:key=>key})},'react-router-dom':{Link:'Link',Outlet:'Outlet',useLocation:()=>({pathname:'/notifications',search:''})},'../../features/chat/ChatRealtime':{ChatRealtimeProvider:'Chat'},'../preferences/AppearanceControls':{AppearanceControls:'Appearance'},'./AppSidebar':{AppSidebar:'Sidebar'},'./AppRightRail':{AppRightRail:'Rail'},'../../features/friends':{RelationshipFeedback:'Feedback'},'../../features/auth':{useSession:env.session.useSession},'../../features/users':{UserSearchBar:'Search'},'../../features/notifications':{NotificationsBell:'Bell',NotificationsProvider:'Notifications'},'../../features/feed/feed.css':{},'../../styles/feature-controls.css':{}}).AppShell
+  const Shell=loadTs('src/components/layout/AppShell.tsx',{
+    react:env.react,'react/jsx-runtime':{jsx,jsxs:jsx},'react-i18next':{useTranslation:()=>({t:key=>key})},
+    'react-router-dom':{Link:'Link',Outlet:'Outlet',useLocation:()=>({pathname:'/notifications',search:''})},
+    '../../features/chat':{ChatRealtimeProvider:'Chat'},'../preferences/AppearanceControls':{AppearanceControls:'Appearance'},
+    '../common/Brand':{},'../common/MemberAvatar':{},'../../features/feed/components/FeedIcon':{},'./app-shell.css':{},
+    './AppSidebar':{AppSidebar:'Sidebar'},'./AppRightRail':{AppRightRail:'Rail'},'../../features/friends':{RelationshipFeedback:'Feedback'},
+    '../../features/auth':{useSession:env.session.useSession},'../../features/users':{UserSearchBar:'Search'},
+    '../../features/notifications':{NotificationsBell:'Bell',NotificationsProvider:'Notifications'},'../../features/feed/feed.css':{},'../../styles/feature-controls.css':{}
+  }).AppShell
   env.session.setSession({accessToken:'A',user:{id:'A',fullName:'Alice'}});assert.equal(Shell().key,'A')
   const mount=(old,phase)=>{
     const driver=hooks(),react={...driver.react,useSyncExternalStore:(_subscribe,snapshot)=>snapshot()},unread=deferred(),initial=deferred(),page=deferred(),signals=[],events=new Map(),dom=new Map();let disconnects=0,cleared=0,context
     const socket={active:false,connected:false,on(name,fn){events.set(name,fn)},off(name,fn){assert.equal(events.get(name),fn);events.delete(name)},connect(){},disconnect(){disconnects++}}
-    const api={getUnreadCount:signal=>{signals.push(signal);return old?unread.promise:Promise.resolve({unreadCount:0})},getNotifications:(signal,cursor)=>{signals.push(signal);return old?(cursor?page.promise:initial.promise):Promise.resolve({items:[],nextCursor:null})},markNotificationRead:async()=>{},markAllNotificationsRead:async()=>{}}
+    const api={getUnreadCount:signal=>{signals.push(signal);return old?unread.promise:Promise.resolve({unreadCount:0})},getNotifications:(signal,{cursor})=>{signals.push(signal);return old?(cursor?page.promise:initial.promise):Promise.resolve({items:[],nextCursor:null})},markNotificationRead:async()=>{},markAllNotificationsRead:async()=>{}}
     const Provider=loadTs('src/features/notifications/components/NotificationsProvider.tsx',{react,'react/jsx-runtime':{jsx,jsxs:jsx},'../../friends':{useRelationshipRevision:()=>0},'../../../lib/api-client':env.api,'../../../lib/socket':{createNotificationsSocket:()=>socket},'../api/notifications.api':api,'../notifications-context':{NotificationsContext:{Provider:'Context'}}},{window:{setInterval:()=>1,clearInterval:()=>cleared++,addEventListener:(name,fn)=>dom.set(`w:${name}`,fn),removeEventListener:name=>dom.delete(`w:${name}`)},document:{visibilityState:'visible',addEventListener:(name,fn)=>dom.set(name,fn),removeEventListener:name=>dom.delete(name)}}).NotificationsProvider
     const inbox=loadTs('src/features/notifications/hooks/useNotificationsInbox.ts',{react,'../api/notifications.api':api,'../notifications-context':{useNotifications:()=>context}}).useNotificationsInbox
     const render=()=>driver.render(()=>{const provider=Provider({children:null});context=provider.props.value;return{provider,list:inbox()}})

@@ -1,0 +1,183 @@
+.feed-card.post-launcher {
+  min-width: 0;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+}
+.post-launcher-row, .post-launcher-result:not(:empty), .post-composer-dialog header,
+.post-composer-author, .post-composer-tools, .post-composer-tools button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.post-launcher-row { container-type: inline-size; }
+.post-launcher .post-launcher-prompt {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: 24px;
+  background: var(--color-background);
+  color: var(--color-muted);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.post-launcher-prompt span:last-child { display: none; }
+.post-launcher .feed-icon-button {
+  border-radius: 50%;
+  background: var(--color-brand-tint);
+  color: var(--color-action);
+}
+.post-launcher .feed-icon-button:not(:disabled):hover { background: var(--color-action); color: var(--color-on-action); }
+.post-launcher-result:not(:empty) { margin-top: 12px; gap: 6px; flex-wrap: wrap; color: var(--color-success); }
+.post-launcher-result a { color: var(--color-action); }
+@container (max-width: 346px) {
+  .post-launcher-prompt span:first-child { display: none; }
+  .post-launcher-prompt span:last-child { display: inline; }
+}
+
+body:has(.post-composer-dialog[open]) { overflow: hidden; }
+.post-composer-dialog {
+  --post-gutter: clamp(14px, 4vw, 20px);
+  width: min(520px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--color-card-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 16px 70px var(--color-dialog-shadow);
+  font-size: 14px;
+  line-height: 1.5;
+  overscroll-behavior: contain;
+}
+.post-composer-dialog::backdrop { background: var(--color-overlay); backdrop-filter: blur(4px); }
+.post-composer-dialog form:not(.post-editor) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 26px);
+}
+.post-composer-dialog header {
+  justify-content: space-between;
+  padding: 8px 10px 8px var(--post-gutter);
+  border-bottom: 1px solid var(--color-divider);
+}
+.post-composer-dialog header h2 { margin: 0; font-size: 18px; letter-spacing: -.03em; }
+.post-composer-dialog .feed-icon-button { border-radius: 50%; }
+.post-composer-body { overflow-y: auto; padding: 16px var(--post-gutter); }
+.post-composer-author > div { min-width: 0; }
+.post-composer-author strong {
+  display: block;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.post-audience {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  margin-top: 3px;
+  background: var(--color-background);
+  color: var(--color-text);
+  border-radius: 9px;
+  font-size: 13px;
+}
+.post-audience select { background: transparent; border: none; color: inherit; font: inherit; min-height: 34px; cursor: pointer; }
+.post-audience option { background: var(--color-surface); }
+.post-audience svg { width: 15px; height: 15px; }
+.manage-post.post-composer-dialog header { padding: 16px var(--post-gutter); }
+.manage-post.post-composer-dialog footer { display: flex; justify-content: flex-end; padding-top: 12px; gap: 8px; }
+.orange-feed .manage-post.post-composer-dialog footer button {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.manage-post footer button:not(.feed-primary) { background: var(--color-background); }
+.orange-feed .manage-post footer button.post-danger, .orange-feed .post-options-list .post-danger { color: var(--color-error); }
+.post-options { position: relative; flex: none; }
+.post-options-list {
+  scroll-margin-block: 130px 90px;
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: 100%;
+  display: grid;
+  width: max-content;
+  border-radius: 12px;
+  padding: 5px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  box-shadow: 0 6px 22px var(--color-soft-shadow);
+}
+.orange-feed:has(.post-options-list) .feed-toast { visibility: hidden; }
+.post-options-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+.post-composer-body textarea {
+  display: block;
+  width: 100%;
+  min-height: 90px;
+  max-height: 38dvh;
+  margin-top: 14px;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.post-composer-body textarea::placeholder { color: var(--color-muted); }
+.post-composer-body textarea:focus { outline: 2px solid var(--color-action); outline-offset: 1px; }
+.post-composer-body .attachment-editor ol { padding: 0; }
+.post-composer-body .attachment-editor li > span { flex: 1; min-width: 80px; }
+.post-composer-dialog footer {
+  padding: 6px var(--post-gutter) var(--post-gutter);
+  border-top: 1px solid var(--color-divider);
+}
+.post-composer-dialog [role="alert"] { margin: 6px 0; color: var(--color-error); }
+.post-composer-tools { justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.post-composer-tools button {
+  min-height: 44px;
+  margin-left: -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-action);
+  font-weight: 600;
+  text-align: left;
+  gap: 8px;
+}
+.post-composer-tools svg { flex: none; }
+.post-composer-tools span { white-space: nowrap; color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.orange-feed .post-composer-dialog .feed-primary { width: 100%; font-size: 14px; border-radius: 12px; }
+@media (max-width: 480px) {
+  .feed-card.post-launcher { padding-inline: 12px; }
+  .post-launcher-row { gap: 8px; }
+  .post-launcher .post-launcher-prompt { padding-inline: 12px; }
+}
+@media (max-height: 400px) {
+  .post-composer-dialog form { max-height: none; }
+}

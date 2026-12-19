@@ -1,0 +1,31 @@
+{
+  "friends": {
+    "tabsLabel": "Filter connections",
+    "all": "All",
+    "requestsGroup": "Requests",
+    "friendsGroup": "Friends",
+    "loadedCount_one": "{{count}} person",
+    "loadedCount_other": "{{count}} people",
+    "message": "Message",
+    "emptyIncomingTitle": "No incoming requests",
+    "emptyIncomingHint": "When someone sends you a friend request, it will appear here.",
+    "emptyOutgoingTitle": "No sent requests",
+    "emptyOutgoingHint": "Requests you send from search or profiles will show up here.",
+    "emptyFriendsTitle": "No friends yet",
+    "emptyFriendsHint": "Search by name or @username to connect with people you know.",
+    "findPeople": "Search people",
+    "endOfList": "You’ve reached the end of this list.",
+    "moreError": "Could not load more items. Please try again."
+  },
+  "search": {
+    "subtitle": "Find members by display name or @username.",
+    "promptTitle": "Start a search",
+    "promptHint": "Enter between 2 and 100 characters (a name or @username) in the search bar.",
+    "emptyTitle": "No results for “{{query}}”",
+    "emptyHint": "Check the spelling, try a shorter keyword, or search by @username.",
+    "moreError": "Could not load more results. Please try again.",
+    "endOfResults": "You’ve reached the end of the results.",
+    "resultsCount_one": "Showing {{count}} result",
+    "resultsCount_other": "Showing {{count}} results"
+  }
+}

@@ -1,12 +1,14 @@
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { FeedPost } from '../feed.data'
 import { FeedIcon } from './FeedIcon'
 
-type Reaction = NonNullable<FeedPost['reaction']>
+type Reaction = 'like' | 'love'
 
-export function FeedPostActions({ post, onReact, commentsId, isCommentsOpen, onToggleComments }: {
-  post: FeedPost
+export function FeedPostActions({ reaction, shareData, onReact, commentsId, isCommentsOpen, onToggleComments, isReacting, isSending }: {
+  reaction?: Reaction | null
+  shareData?: { url: string } | { text: string }
+  isReacting?: boolean
+  isSending?: boolean
   onReact: (reaction: Reaction) => void
   commentsId: string
   isCommentsOpen: boolean
@@ -17,10 +19,7 @@ export function FeedPostActions({ post, onReact, commentsId, isCommentsOpen, onT
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'manual'>('idle')
   const reactionPickerId = useId()
   const reactionButton = useRef<HTMLButtonElement>(null)
-  const canShare = (post.privacy ?? 'public') === 'public' && Boolean(post.contentKey || post.text?.trim())
-  const shareContent = post.contentKey
-    ? new URL(`/home#feed-post-${post.id}`, window.location.origin).href
-    : post.text ?? ''
+  const shareContent = shareData && ('url' in shareData ? shareData.url : shareData.text)
 
   function closeReactionPicker() {
     setIsReactionPickerOpen(false)
@@ -28,10 +27,11 @@ export function FeedPostActions({ post, onReact, commentsId, isCommentsOpen, onT
   }
 
   async function share() {
+    if (!shareData || !shareContent) return
     setShareStatus('idle')
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share(post.contentKey ? { url: shareContent } : { text: shareContent })
+        await navigator.share(shareData)
         return
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return
@@ -59,24 +59,27 @@ export function FeedPostActions({ post, onReact, commentsId, isCommentsOpen, onT
           }
         }}>
         <button type="button" ref={reactionButton} aria-expanded={isReactionPickerOpen} aria-controls={reactionPickerId}
-          aria-label={post.reaction ? t('currentReaction', { reaction: t(post.reaction) }) : undefined}
-          data-reacted={Boolean(post.reaction)} onClick={() => setIsReactionPickerOpen(current => !current)}>
-          <FeedIcon name="heart" />{t('react')}
+          aria-label={reaction ? t('currentReaction', { reaction: t(reaction) }) : undefined}
+          disabled={isReacting} data-reacted={Boolean(reaction)} onClick={() => setIsReactionPickerOpen(current => !current)}>
+          <FeedIcon name={reaction === 'like' ? 'like' : 'heart'} />{t(reaction ?? 'react')}
         </button>
         <div id={reactionPickerId} className="feed-reaction-options" role="group" aria-label={t('react')} hidden={!isReactionPickerOpen}>
-          {(['like', 'love'] as const).map(reaction => <button key={reaction} type="button" aria-pressed={post.reaction === reaction}
-            onClick={() => { onReact(reaction); closeReactionPicker() }}>{t(reaction)}</button>)}
+          {(['like', 'love'] as const).map(option => <button key={option} type="button" aria-pressed={reaction === option}
+            onClick={() => { onReact(option); closeReactionPicker() }}>
+            <FeedIcon name={option === 'like' ? 'like' : 'heart'} />
+            {reaction === option ? t('undoReaction', { reaction: t(option) }) : t(option)}
+          </button>)}
         </div>
       </div>
-      <button type="button" aria-expanded={isCommentsOpen} aria-controls={commentsId} onClick={onToggleComments}>
+      <button type="button" disabled={isSending} aria-expanded={isCommentsOpen} aria-controls={isCommentsOpen ? commentsId : undefined} onClick={onToggleComments}>
         <FeedIcon name="comment" />{t('comment')}
       </button>
-      <button type="button" disabled={!canShare} onClick={() => void share()}>
+      {shareData && <button type="button" onClick={() => void share()}>
         <FeedIcon name="share" />{t('share')}
-      </button>
+      </button>}
     </div>
-    {canShare && shareStatus === 'copied' && <p className="feed-share-feedback" role="status">{t('shareCopied')}</p>}
-    {canShare && shareStatus === 'manual' && <label className="feed-share-feedback">
+    {shareContent && shareStatus === 'copied' && <p className="feed-share-feedback" role="status">{t('shareCopied')}</p>}
+    {shareContent && shareStatus === 'manual' && <label className="feed-share-feedback">
       {t('shareManual')}<input readOnly value={shareContent} onFocus={event => event.currentTarget.select()} />
     </label>}
   </>
