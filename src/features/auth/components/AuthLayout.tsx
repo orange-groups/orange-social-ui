@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AppearanceControls } from '../../../components/preferences/AppearanceControls'
 import { usePageTitle } from '../../../hooks/usePageTitle'
-import { AuthBrand } from './AuthBrand'
+import { Brand } from '../../../components/common/Brand'
 import { AuthStory } from './AuthStory'
 import { AuthIcon } from './AuthIcon'
 import '../auth.css'
@@ -21,7 +21,7 @@ export function AuthLayout({ title, description, eyebrow, children }: AuthLayout
       <AuthStory />
       <section className="auth-panel" aria-labelledby="auth-title">
         <header className="auth-panel-header">
-          <div className="auth-mobile-brand"><AuthBrand /></div>
+          <div className="auth-mobile-brand"><Brand /></div>
           <div className="auth-header-actions"><Link className="auth-back" to="/"><span aria-hidden="true">←</span>{t('backHome')}</Link><AppearanceControls /></div>
         </header>
         <div className="auth-panel-content" id="auth-content" tabIndex={-1}>

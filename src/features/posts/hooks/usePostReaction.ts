@@ -1,7 +1,7 @@
 import { useAccountRequest } from '../../../hooks/useAccountRequest'
 import { patchPostSnapshot } from '../post-state'
 import { useRef, useState } from 'react'
-import { setPostLove } from '../api/post-reactions.api'
+import { setPostReaction } from '../api/post-reactions.api'
 import type { PostReactionState } from '../api/post-reactions.api'
 import type { PersonalPost } from '../api/posts.api'
 
@@ -11,15 +11,15 @@ export function usePostReaction(post: PersonalPost) {
   const pending = useRef(false)
   const begin = useAccountRequest()
   const current = local?.source === post ? local.result : post
-  const isLoved = current.currentUserReaction === 'love'
+  const reaction = current.currentUserReaction
 
-  async function toggleLove() {
+  async function react(type: NonNullable<PersonalPost['currentUserReaction']>) {
     if (pending.current) return
     const request = begin()
     pending.current = true
     setStatus('saving')
     try {
-      const result = await setPostLove(post.id, !isLoved, request.signal)
+      const result = await setPostReaction(post.id, reaction === type ? null : type, request.signal)
       if (!request.isCurrent() || !request.userId) return
       patchPostSnapshot(post, { reactionCount: result.reactionCount, currentUserReaction: result.currentUserReaction }, request.userId)
       setLocal({ source: post, result })
@@ -32,5 +32,5 @@ export function usePostReaction(post: PersonalPost) {
     }
   }
 
-  return { isLoved, reactionCount: current.reactionCount, status, toggleLove }
+  return { reaction, reactionCount: current.reactionCount, status, react }
 }
