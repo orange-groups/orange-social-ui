@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
+import { useSession } from '../../auth'
 import type { PersonalPost } from '../api/posts.api'
 import { FeedIcon } from '../../feed/components/FeedIcon'
 import { FeedPostActions } from '../../feed/components/FeedPostActions'
@@ -32,9 +33,11 @@ export function PersonalPostCard(props: PostCardProps) {
 
 function PostCardBody({ post, linkAuthor = false, initialCommentsOpen = false, initialSaved, onUnsave }: PostCardProps) {
   const { t, i18n } = useTranslation(['social', 'home'])
+  const { user } = useSession()
+  const navigate = useNavigate()
   const { reaction, reactionCount, status, react } = usePostReaction(post)
   const path = `/posts/${encodeURIComponent(post.id)}`
-  const [isCommentsOpen, setCommentsOpen] = useState(initialCommentsOpen)
+  const [isCommentsOpen, setCommentsOpen] = useState(Boolean(user) && initialCommentsOpen)
   const panelId = useId()
   const comments = usePostComments(post, isCommentsOpen)
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
@@ -54,8 +57,8 @@ function PostCardBody({ post, linkAuthor = false, initialCommentsOpen = false, i
           </span>
         </small>
       </div>
-      <SaveButton postId={post.id} initialSaved={initialSaved} onUnsave={onUnsave} icon />
-      {(post.permissions.canEdit || post.permissions.canDelete) && <PostOptions post={post} />}
+      {user && <SaveButton postId={post.id} initialSaved={initialSaved} onUnsave={onUnsave} icon />}
+      {user && (post.permissions.canEdit || post.permissions.canDelete) && <PostOptions post={post} />}
     </header>
     {post.content && <p className="feed-post-copy">{post.content}</p>}
     <PostMedia media={post.media} privacy={post.privacy} />
@@ -67,6 +70,7 @@ function PostCardBody({ post, linkAuthor = false, initialCommentsOpen = false, i
       <span>{t('comments', { ns: 'home', count: comments.commentCount })}</span>
     </div>
     <FeedPostActions reaction={reaction} isReacting={status === 'saving'} onReact={react}
+      onRequireLogin={user ? undefined : () => navigate('/login', { state: { from: path } })}
       shareData={post.privacy === 'only_me' ? undefined : { url: new URL(path, window.location.origin).href }}
       commentsId={panelId} isCommentsOpen={isCommentsOpen} isSending={comments.sendStatus === 'sending'}
       onToggleComments={() => {

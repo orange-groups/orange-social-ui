@@ -32,11 +32,16 @@ export function ProtectedRoute() {
   return <Outlet />
 }
 
-/** /login: a signed-in user goes straight to the feed. */
+/** A login or a completed background restore returns to the requested page. */
 export function GuestRoute() {
   const { status } = useSession()
+  const { state } = useLocation()
   if (status === 'checking') return <SessionChecking />
   if (status === 'unavailable') return <SessionUnavailable />
-  if (status === 'authenticated') return <Navigate to="/home" replace />
+  if (status === 'authenticated') {
+    const from: unknown = state?.from
+    const destination = typeof from === 'string' && /^\/(?![/\\])/.test(from) ? from : '/home'
+    return <Navigate to={destination} replace />
+  }
   return <Outlet />
 }

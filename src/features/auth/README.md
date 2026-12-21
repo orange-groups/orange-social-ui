@@ -1,6 +1,6 @@
-# Auth UI preview
+# Authentication
 
-Start with `npm run dev` and open `/login`. **Login and register call the backend** (`POST /auth/login`, `POST /auth/regis`); password recovery is still a UI preview.
+Start with `npm run dev` and open `/login`. Login, registration and password recovery use `POST /auth/login`, `POST /auth/regis`, `POST /auth/forgot-password` and `POST /auth/reset-password`.
 
 ## Session (login, F5, logout)
 
@@ -8,10 +8,10 @@ Start with `npm run dev` and open `/login`. **Login and register call the backen
 | --- | --- |
 | Access token (15 min) | Memory only, in `src/lib/api-client.ts`. Never in localStorage. |
 | Refresh token (1 day) | httpOnly cookie set by the backend, sent only to `/auth/*`. JS cannot read it. |
-| User + status | `session.store.ts` (`useSession()`): `checking` → `authenticated` / `guest`. |
+| User + status | `session.store.ts` (`useSession()`): `checking` → `authenticated` / `guest` / `unavailable`. |
 | F5 | `useRestoreSession()` in the router calls `POST /auth/refresh` on load; protected pages show "checking session" until it answers. |
 | Expired access token | `apiRequest` gets a 401, calls `/auth/refresh` once (shared by parallel requests), retries the request. |
-| Route guards | `ProtectedRoute` (app pages → `/login`, then back to the page you wanted), `GuestRoute` (`/login` → `/home` when signed in). |
+| Route guards | `ProtectedRoute` sends guests on member-only routes to `/login`. `GuestRoute` returns a signed-in user to the requested internal route or `/home`. Public reading does not wait for the session. |
 | Logout | `useLogout()` → `POST /auth/logout`, clears memory, goes to `/login`. |
 
 ## Routes
@@ -19,20 +19,25 @@ Start with `npm run dev` and open `/login`. **Login and register call the backen
 | Route | UI |
 | --- | --- |
 | `/` | Landing page |
+| `/home`, `/posts/:postId`, `/profile/:userId` | Public reading or account-specific content |
 | `/login` | Sign in, register link, password recovery link |
 | `/register` | Full name, email, password, password confirmation |
 | `/forgot-password` | Email form and return-to-login link |
+| `/check-email`, `/reset-password` | Recovery instructions and password reset |
+| `/verify-email` | Signed-in accounts can verify their email or request a new code here. |
 | `/preview` | Explicit preview result and links to retry each flow |
 | Other paths | Localized not-found page |
 
 React Router handles navigation and browser Back/Forward. Refresh and direct URLs work with Vite; production hosting must rewrite unknown paths to `index.html`.
 
+After registration the UI requests `POST /auth/verify-email/request` once and opens `/verify-email`. Reloading the form does not send a second email. The user can defer verification and return from `/profile`. Only `POST /auth/verify-email` with the six-digit code can set the server flag. The code expires after 10 minutes or five failed attempts. The server enforces the resend cooldown and reports `retryAfterSeconds`. A failed delivery leaves the account and session intact.
+
 ## Components
 
-- `AuthLayout`: shared story panel, page heading, preferences, preview note and footer.
-- `AuthStory` / `AuthBrand` / `AuthIcon`: feature visuals.
-- `LoginForm`: sign-in form; `useLoginForm` owns validation and preview navigation.
-- `AccountForm`: registration/recovery fields; `useAccountForm` owns validation and preview navigation.
+- `AuthLayout`: shared story panel, page heading, preferences and footer.
+- `AuthStory` / `Brand` / `AuthIcon`: feature visuals.
+- `LoginForm`: sign-in form; `useLoginForm` validates and submits, `GuestRoute` handles redirect.
+- `AccountForm`: registration/recovery fields; `useAccountForm` owns validation and navigation.
 - `AuthField`: label, input, validation error, password visibility.
 - `pages/`: route composition only.
 
@@ -72,4 +77,4 @@ npm run lint
 npm run build
 ```
 
-Review both languages and themes at desktop/mobile widths; check form errors, password visibility, navigation, refresh, Back/Forward, and preference persistence. No backend checks are needed for this UI phase.
+Review both languages and themes at desktop/mobile widths; check form errors, password visibility, navigation, refresh, Back/Forward, and preference persistence against a local backend.

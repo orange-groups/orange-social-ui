@@ -61,6 +61,11 @@
 .orange-feed .feed-primary { background:var(--color-action); color:var(--color-on-action); border:0; min-height:44px; border-radius:12px; padding:0 16px; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:14px; font-weight:600; text-decoration:none; }
 .orange-feed .feed-primary:not(:disabled):hover { background:var(--color-action-hover); }
 .feed-list-title { margin:14px 0 8px; }
+.orange-feed .feed-modes button.feature-control[aria-pressed="true"] {
+  color:var(--color-action);
+  border-color:var(--color-action);
+  background:var(--color-brand-tint);
+}
 .feed-list-title h2 { font-size:18px; }
 .feed-list-title .feed-refresh { display:flex; align-items:center; gap:6px; color:var(--color-muted); background:none; border:0; padding:0 8px; border-radius:10px; min-height:44px; font-size:13px; }
 .feed-refresh svg { width:17px; }

@@ -17,8 +17,9 @@ export type PersonalPost = {
 
 type PostsPage = { items: PersonalPost[]; nextCursor: string | null }
 
-export function getPost(postId: string, signal: AbortSignal) {
-  return apiRequest<PersonalPost>(`/posts/${encodeURIComponent(postId)}`, { signal })
+export function getPost(postId: string, signal: AbortSignal, audience: 'guest' | 'member' = 'member') {
+  const path = audience === 'guest' ? '/public/posts' : '/posts'
+  return apiRequest<PersonalPost>(`${path}/${encodeURIComponent(postId)}`, { signal })
 }
 
 export async function lookupPosts(ids: string[], signal: AbortSignal) {
@@ -34,10 +35,17 @@ export async function lookupPosts(ids: string[], signal: AbortSignal) {
 }
 
 export function getProfilePosts(signal: AbortSignal, cursor?: string, authorId?: string) {
+  return getPostPage(authorId ? '/posts' : '/posts/me', signal, cursor, authorId)
+}
+
+export function getPublicPosts(signal: AbortSignal, cursor?: string, authorId?: string) {
+  return getPostPage('/public/posts', signal, cursor, authorId)
+}
+
+function getPostPage(path: string, signal: AbortSignal, cursor?: string, authorId?: string) {
   const query = new URLSearchParams()
   if (authorId) query.set('authorId', authorId)
   if (cursor) query.set('cursor', cursor)
-  const path = authorId ? '/posts' : '/posts/me'
   return apiRequest<PostsPage>(query.size ? `${path}?${query}` : path, { signal })
 }
 
