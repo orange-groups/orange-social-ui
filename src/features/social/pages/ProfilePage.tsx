@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import { usePageTitle } from '../../../hooks/usePageTitle'
 import { FeedIcon } from '../../feed/components/FeedIcon'
@@ -80,6 +81,9 @@ export function ProfilePage() {
             <button type="button" className="profile-btn" aria-haspopup="dialog" onClick={() => setDialog('password')}>
               {t('profile.password')}
             </button>
+            {user && (user.isEmailVerified
+              ? <span className="profile-feedback"><FeedIcon name="check" /> {t('auth.verified')}</span>
+              : <Link className="profile-btn" to="/verify-email">{t('auth.verifyTitle')}</Link>)}
             {user && <ProfileShareLink key={user.id} userId={user.id} />}
             {user?.avatarUrl && <button type="button" className="profile-btn" disabled={isAvatarDisabled}
               onClick={() => { if (window.confirm(t('media.confirmRemove'))) void deleteAvatar() }}>{t('media.deleteAvatar')}</button>}

@@ -51,17 +51,17 @@ export function AppRouter() {
       <RouteEffects />
       <Routes>
           <Route path="/" element={<App />} />
-          <Route element={<ProtectedRoute />}>
-            <Route element={<AppShell />}>
-              <Route path="/home" element={<HomePage />} />
+          <Route element={<AppShell />}>
+            <Route path="/home" element={<HomePage />} />
+            <Route path="/profile/:userId" element={<PublicProfilePage />} />
+            <Route path="/posts/:postId" element={<PostDetailPage />} />
+            <Route element={<ProtectedRoute />}>
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/saved" element={<SavedPage />} />
               <Route path="/search" element={<UserSearchPage />} />
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/profile/:userId" element={<PublicProfilePage />} />
               <Route path="/friends" element={<FriendsPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
-              <Route path="/posts/:postId" element={<PostDetailPage />} />
             </Route>
           </Route>
           <Route element={<GuestRoute />}>
@@ -69,7 +69,9 @@ export function AppRouter() {
           </Route>
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+          </Route>
           <Route path="/check-email" element={<CheckEmailPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/preview" element={<PreviewPage />} />

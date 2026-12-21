@@ -1,5 +1,5 @@
 import { ApiError, apiRequest } from '../../../lib/api-client'
-import type { AuthUser, LoginRequest, LoginResponse, RegisterRequest, RegisterResponse } from '../auth.types'
+import type { AuthUser, LoginRequest, LoginResponse, RegisterRequest, RegisterResponse, VerificationRequestResult } from '../auth.types'
 import { clearSession, getSession, markSessionUnavailable, setSession } from '../session.store'
 
 export function getAuthenticatedUser(): AuthUser | null {
@@ -25,6 +25,18 @@ export async function loginUser(payload: LoginRequest): Promise<LoginResponse> {
 }
 
 let refreshInFlight: Promise<string | null> | null = null
+
+export function requestVerificationCode(signal: AbortSignal) {
+  return apiRequest<VerificationRequestResult>('/auth/verify-email/request', {
+    method: 'POST', body: '{}', signal,
+  })
+}
+
+export function verifyEmail(code: string, signal: AbortSignal) {
+  return apiRequest<{ isEmailVerified: true }>('/auth/verify-email', {
+    method: 'POST', body: JSON.stringify({ code }), signal,
+  })
+}
 
 export function requestPasswordReset(email: string): Promise<{ message: string }> {
   return apiRequest('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
