@@ -4,7 +4,7 @@ import { FeedIcon } from './FeedIcon'
 
 type Reaction = 'like' | 'love'
 
-export function FeedPostActions({ reaction, shareData, onReact, commentsId, isCommentsOpen, onToggleComments, isReacting, isSending }: {
+export function FeedPostActions({ reaction, shareData, onReact, commentsId, isCommentsOpen, onToggleComments, isReacting, isSending, onRequireLogin }: {
   reaction?: Reaction | null
   shareData?: { url: string } | { text: string }
   isReacting?: boolean
@@ -13,6 +13,7 @@ export function FeedPostActions({ reaction, shareData, onReact, commentsId, isCo
   commentsId: string
   isCommentsOpen: boolean
   onToggleComments: () => void
+  onRequireLogin?: () => void
 }) {
   const { t } = useTranslation('home')
   const [isReactionPickerOpen, setIsReactionPickerOpen] = useState(false)
@@ -48,7 +49,9 @@ export function FeedPostActions({ reaction, shareData, onReact, commentsId, isCo
 
   return <>
     <div className="feed-post-actions">
-      <div className="feed-reaction-picker"
+      {onRequireLogin ? <button type="button" onClick={onRequireLogin}>
+        <FeedIcon name="heart" />{t('react')}
+      </button> : <div className="feed-reaction-picker"
         onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget)) setIsReactionPickerOpen(false)
         }}
@@ -70,8 +73,9 @@ export function FeedPostActions({ reaction, shareData, onReact, commentsId, isCo
             {reaction === option ? t('undoReaction', { reaction: t(option) }) : t(option)}
           </button>)}
         </div>
-      </div>
-      <button type="button" disabled={isSending} aria-expanded={isCommentsOpen} aria-controls={isCommentsOpen ? commentsId : undefined} onClick={onToggleComments}>
+      </div>}
+      <button type="button" disabled={isSending} aria-expanded={onRequireLogin ? undefined : isCommentsOpen}
+        aria-controls={isCommentsOpen ? commentsId : undefined} onClick={onRequireLogin ?? onToggleComments}>
         <FeedIcon name="comment" />{t('comment')}
       </button>
       {shareData && <button type="button" onClick={() => void share()}>
