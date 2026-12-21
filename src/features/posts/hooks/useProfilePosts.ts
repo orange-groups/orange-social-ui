@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { getProfilePosts } from '../api/posts.api'
+import { useSession } from '../../auth'
+import { getProfilePosts, getPublicPosts } from '../api/posts.api'
 import type { PersonalPost } from '../api/posts.api'
 
 export function useProfilePosts(authorId?: string) {
+  const { user } = useSession()
+  const load = user ? getProfilePosts : getPublicPosts
   const [posts, setPosts] = useState<PersonalPost[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [cursor, setCursor] = useState<string | null>(null)
@@ -14,7 +17,7 @@ export function useProfilePosts(authorId?: string) {
   useEffect(() => {
     const controller = new AbortController()
     request.current = controller
-    void getProfilePosts(controller.signal, undefined, authorId).then(
+    void load(controller.signal, undefined, authorId).then(
       page => {
         if (controller.signal.aborted) return
         setPosts(current => {
@@ -30,7 +33,7 @@ export function useProfilePosts(authorId?: string) {
       controller.abort()
       moreRequest.current?.abort()
     }
-  }, [attempt, authorId])
+  }, [attempt, authorId, load])
 
   function add(post: PersonalPost) {
     if (!request.current?.signal.aborted) {
@@ -44,7 +47,7 @@ export function useProfilePosts(authorId?: string) {
     moreRequest.current = controller
     setMoreStatus('loading')
     try {
-      const page = await getProfilePosts(controller.signal, cursor, authorId)
+      const page = await load(controller.signal, cursor, authorId)
       if (controller.signal.aborted) return
       setPosts(current => {
         const ids = new Set(current.map(post => post.id))
