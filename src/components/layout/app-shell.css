@@ -25,6 +25,8 @@
 .feed-header-inner { min-height: var(--shell-top); align-items: center; }
 .feed-layout { padding-block: 24px 48px; align-items: start; }
 .feed-layout--two-column .feed-main { grid-column: 2 / -1; }
+.guest-layout .feed-header-inner { display: flex; justify-content: space-between; max-width: 960px; }
+.guest-layout .feed-main { display: block; max-width: 720px; padding-bottom: 48px; }
 .feed-search {
   display: flex;
   align-items: center;

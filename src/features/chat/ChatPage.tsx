@@ -35,7 +35,9 @@ export function ChatPage() {
     <h1>{t('chat.title')}</h1>
     <p role="status">{t(realtime.connected ? 'chat.connected' : 'chat.reconnecting')}</p>
     <div className="chat-columns"><nav aria-label={t('chat.conversations')}>
-      <button className="feature-control" type="button" onClick={list.refresh}>{t('personalProfile.retry')}</button>
+      <button className="feature-control" type="button" disabled={list.isLoading} onClick={list.refresh}>
+        {list.hasError ? t('personalProfile.retry') : t('friendFeed.refresh', { ns: 'home' })}
+      </button>
       {list.isLoading && <p role="status">{t('personalProfile.loading')}</p>}
       {list.hasError && <p role="alert">{t('chat.loadError')}</p>}
       {!list.isLoading && !list.hasError && !list.items.length && <p>{t('chat.empty')}</p>}

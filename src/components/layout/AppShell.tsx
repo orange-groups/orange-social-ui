@@ -55,7 +55,7 @@ function MobileSearch({ query }: { query: string }) {
 
 export function AppShell() {
   const { user } = useSession()
-  if (!user) return null
+  if (!user) return <GuestLayout />
   return <NotificationsProvider key={user.id}>
     <div className="orange-feed">
       <ChatRealtimeProvider>
@@ -63,6 +63,21 @@ export function AppShell() {
       </ChatRealtimeProvider>
     </div>
   </NotificationsProvider>
+}
+
+function GuestLayout() {
+  const { t } = useTranslation('landing')
+  const { pathname, search, hash } = useLocation()
+  return <div className="orange-feed guest-layout">
+    <header className="feed-header"><div className="feed-header-inner">
+      <Brand className="feed-brand" to="/home" />
+      <div className="feed-header-right">
+        <AppearanceControls />
+        <Link className="feed-primary" to="/login" state={{ from: pathname + search + hash }}>{t('login')}</Link>
+      </div>
+    </div></header>
+    <main className="feed-layout feed-main"><Outlet /></main>
+  </div>
 }
 
 function MemberLayout() {
