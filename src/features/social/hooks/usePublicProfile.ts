@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSession } from '../../auth'
 import { useRelationshipRevision } from '../../friends'
 import { ApiError } from '../../../lib/api-client'
 import { getPublicProfile } from '../api/profile.api'
@@ -8,15 +9,17 @@ type ProfileState = { status: 'loading' | 'notFound' | 'error' }
   | { status: 'loaded'; profile: PublicProfile }
 
 export function usePublicProfile(userId: string) {
+  const { user } = useSession()
+  const audience = user ? 'member' : 'guest'
   const revision = useRelationshipRevision()
-  const requestKey = `${userId}:${revision}`
+  const requestKey = `${user?.id}:${userId}:${revision}`
   const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const [state, setState] = useState<ProfileState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
-    void getPublicProfile(userId, controller.signal).then(
+    void getPublicProfile(userId, controller.signal, audience).then(
       profile => {
         if (controller.signal.aborted) return
         setState({ status: 'loaded', profile })
@@ -29,7 +32,7 @@ export function usePublicProfile(userId: string) {
       },
     )
     return () => controller.abort()
-  }, [userId, attempt, requestKey])
+  }, [userId, attempt, requestKey, audience])
 
   function retry() {
     setState({ status: 'loading' })

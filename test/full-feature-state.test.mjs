@@ -145,6 +145,34 @@ test('recommended page preserves visible items on middle-page errors, requires r
   relation++;render();await flush();await flush();page=render();assert.deepEqual(Array.from(page.items,item=>item.id),['keep']);assert.equal(loads,before);assert.deepEqual(checks,['keep','lost'])
   page.refresh();render();await flush();page=render();assert.equal(loads,before+1);assert.equal(page.items.length,2);env.driver.close()
 })
+test('a publish during refresh survives a late first page, preserving the cursor without duplicate posts', async () => {
+  const env = runtime(), first = deferred()
+  const created = { id: 'new', author: { id: 'A' } }
+  const hook = loadTs('src/features/feed/hooks/useFeedPage.ts', {
+    react: env.react, '../../../lib/api-client': env.api,
+    '../../auth': { useSession: env.session.useSession }, '../../friends': { useRelationshipRevision: () => 0 },
+    '../../posts/api/posts.api': {},
+    '../api/feed.api': { getRecommendedFeed: (_signal, cursor) => {
+      if (!cursor) return first.promise
+      assert.equal(cursor, 'cursor-2')
+      return Promise.resolve({ items: [created, { id: 'last' }], nextCursor: null, hasMore: false })
+    } },
+  }, { AbortSignal, setInterval: () => 1, clearInterval() {} }).useFeedPage
+  const render = () => env.driver.render(() => hook('recommended'))
+  const composer = render()
+  composer.refresh()
+  render()
+  composer.addPublished(created)
+  assert.deepEqual(Array.from(render().items, p => p.id), ['new'])
+  first.resolve({ items: [{ id: 'older' }, created], nextCursor: 'cursor-2', hasMore: true, mode: 'ranked' })
+  await first.promise
+  await flush()
+  const current = render()
+  assert.deepEqual(Array.from(current.items, p => p.id), ['new', 'older'])
+  await current.loadMore()
+  assert.deepEqual(Array.from(render().items, p => p.id), ['new', 'older', 'last'])
+  env.driver.close()
+})
 test('actual ChatRealtimeProvider config aligns WebSocket transport, refreshes token, disconnects on switch and cleans listeners',()=>{
   const env=runtime(),events=new Map(),operations=[],dom=new Map();let options,origin
   const socket={connected:false,on(name,fn){events.set(name,fn);return this},connect(){operations.push('connect');return this},disconnect(){operations.push('disconnect');return this},removeAllListeners(){events.clear();operations.push('remove');return this}}

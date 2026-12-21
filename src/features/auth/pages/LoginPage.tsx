@@ -11,7 +11,11 @@ export function LoginPage() {
     <AuthLayout title={t('login.title')} description={t('login.description')}>
       {state?.passwordChanged === true && <div className="auth-feedback" role="status"><p>{t('changePassword.success')}</p></div>}
       <LoginForm />
-      <div className="auth-register"><span>{t('login.noAccount')}</span><Link className="auth-text-button" to="/register">{t('login.register')}<AuthIcon name="arrow" /></Link></div>
+      <div className="auth-register">
+        <span>{t('login.noAccount')}</span>
+        <Link className="auth-text-button" to="/register">{t('login.register')}<AuthIcon name="arrow" /></Link>
+        <Link className="auth-text-button" to="/home">{t('openFeed', { ns: 'landing' })}<AuthIcon name="arrow" /></Link>
+      </div>
     </AuthLayout>
   )
 }

@@ -34,6 +34,11 @@ export function updateSessionFullName(userId: string, fullName: string): void {
   update({ ...state, user: { ...state.user, fullName } })
 }
 
+export function markEmailVerified(userId: string): void {
+  if (state.status !== 'authenticated' || state.user?.id !== userId) return
+  update({ ...state, user: { ...state.user, isEmailVerified: true } })
+}
+
 export function clearSession(): void {
   clearAccessToken()
   update({ status: 'guest', user: null })

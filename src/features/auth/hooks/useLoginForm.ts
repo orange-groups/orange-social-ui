@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 
 import { ApiError } from '../../../lib/api-client'
 import { loginUser } from '../api/auth.api'
@@ -15,8 +14,6 @@ function toServerError(error: unknown): AuthErrorKey {
 }
 
 export function useLoginForm() {
-  const navigate = useNavigate()
-  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<LoginErrors>({})
@@ -42,8 +39,6 @@ export function useLoginForm() {
     setIsSubmitting(true)
     try {
       await loginUser({ email: normalizedEmail, password })
-      const from = (location.state as { from?: string } | null)?.from
-      navigate(from ?? '/home', { replace: true })
     } catch (error: unknown) {
       setServerError(toServerError(error))
       setIsSubmitting(false)

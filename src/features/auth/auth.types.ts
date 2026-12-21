@@ -30,3 +30,8 @@ export interface LoginRequest {
 
 /** Same shape as RegisterResponse; also returned by POST /auth/refresh. */
 export type LoginResponse = RegisterResponse
+
+export type VerificationRequestResult = {
+  status: 'sent' | 'cooldown' | 'verified'
+  retryAfterSeconds: number
+}

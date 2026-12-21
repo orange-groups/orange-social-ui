@@ -14,8 +14,9 @@ export type PublicProfile = {
   createdAt: string
 }
 
-export function getPublicProfile(userId: string, signal: AbortSignal) {
-  return apiRequest<PublicProfile>(`/profile/${encodeURIComponent(userId)}`, { signal })
+export function getPublicProfile(userId: string, signal: AbortSignal, audience: 'guest' | 'member') {
+  const path = audience === 'guest' ? '/public/profile' : '/profile'
+  return apiRequest<PublicProfile>(`${path}/${encodeURIComponent(userId)}`, { signal })
 }
 
 // Reusing the same selected File retries the same reservation without persisting signatures.

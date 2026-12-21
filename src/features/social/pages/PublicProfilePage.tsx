@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { usePageTitle } from '../../../hooks/usePageTitle'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
+import { useSession } from '../../auth'
 import { FriendRequestActions } from '../../friends'
 import { PublicPostsSection } from '../../posts'
 import { ProfileShareLink } from '../components/ProfileShareLink'
@@ -20,30 +21,29 @@ export function PublicProfilePage() {
 
 function ProfileNotFound() {
   const { t } = useTranslation('social')
+  const { user } = useSession()
   usePageTitle(t('publicProfile.title'))
   return <SocialLayout title={t('publicProfile.title')}>
     <section className="social-card profile-state-card">
       <p role="status">{t('publicProfile.notFound')}</p>
-      <Link to="/profile" className="social-text-link">{t('publicProfile.back')}</Link>
+      <Link to={user ? '/profile' : '/home'} className="social-text-link">{t(user ? 'publicProfile.back' : 'nav.feed')}</Link>
     </section>
   </SocialLayout>
 }
 
 function PublicProfileView({ userId }: { userId: string }) {
   const { t, i18n } = useTranslation('social')
+  const { user } = useSession()
   const { state, retry, updateRelationship } = usePublicProfile(userId)
   const profile = state.status === 'loaded' ? state.profile : null
   const title = profile?.fullName ?? t('publicProfile.title')
   usePageTitle(title)
 
+  if (state.status === 'notFound') return <ProfileNotFound />
   return <SocialLayout title={title}>
     <div className="social-stack">
       {state.status === 'loading' && <section className="social-card profile-state-card">
         <p role="status">{t('personalProfile.loading')}</p>
-      </section>}
-      {state.status === 'notFound' && <section className="social-card profile-state-card">
-        <p role="status">{t('publicProfile.notFound')}</p>
-        <Link to="/profile" className="social-text-link">{t('publicProfile.back')}</Link>
       </section>}
       {state.status === 'error' && <section className="social-card profile-state-card">
         <p role="alert" className="profile-feedback">{t('publicProfile.error')}</p>
@@ -75,7 +75,9 @@ function PublicProfileView({ userId }: { userId: string }) {
             <div className="profile-actions">
               {profile.relationship.status !== 'self' && <div className="profile-relationship-actions">
                 {profile.relationship.status !== 'friends' && <Link to={`/chat?with=${encodeURIComponent(profile.id)}`} className="profile-btn">{t('chat.open')}</Link>}
-                <FriendRequestActions receiverId={profile.id} receiverName={profile.fullName} relationship={profile.relationship} onChange={updateRelationship} onStale={retry} />
+                {user
+                  ? <FriendRequestActions receiverId={profile.id} receiverName={profile.fullName} relationship={profile.relationship} onChange={updateRelationship} onStale={retry} />
+                  : <Link to="/login" state={{ from: `/profile/${profile.id}` }} className="profile-btn">{t('friends.add')}</Link>}
               </div>}
               {profile.relationship.status === 'self' && (
                 <Link to="/profile" className="profile-btn">{t('publicProfile.back')}</Link>

@@ -51,7 +51,9 @@
 .auth-welcome { font-size: 10px; font-weight: 600; letter-spacing: 1.4px; color: var(--auth-primary); }
 .auth-form-heading h1 { font-size: clamp(29px, 2.65vw, 39px); letter-spacing: -1.6px; line-height: 1.35; margin: 10px 0 6px; font-weight: 600; text-wrap: balance; }
 .auth-form-heading h1 > span { color: var(--auth-primary); }
-.auth-form-heading > p { font-size: 14px; line-height: 1.8; color: var(--auth-muted); margin: 0; }
+.auth-form-heading > p { font-size: 14px; line-height: 1.8; color: var(--auth-muted); margin: 0; overflow-wrap: anywhere; }
+.auth-input-wrap #verify-code { text-align: center; font-size: 22px; letter-spacing: .45em; font-variant-numeric: tabular-nums; }
+.auth-form-options .auth-text-button:disabled { color: var(--auth-muted); cursor: default; text-decoration: none; }
 .auth-form { margin-top: 24px; }
 .auth-field + .auth-field { margin-top: 18px; }
 .auth-field label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 10px; }

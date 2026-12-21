@@ -49,7 +49,7 @@ function App() {
             </h1>
             <p className="hero-description">{t('heroDescription')}</p>
             <div className="hero-actions">
-              <Link className="landing-button" to={destination}>{actionLabel}<FeedIcon name="arrow" /></Link>
+              <Link className="landing-button" to="/home">{t('openFeed')}<FeedIcon name="arrow" /></Link>
               <a className="explore-link" href="#inside">{t('explore')}<FeedIcon name="arrow" /></a>
             </div>
             <div className="people-row">
