@@ -239,6 +239,32 @@ test('recommended page preserves visible items on middle-page errors, requires r
   relation++;render();await flush();await flush();page=render();assert.deepEqual(Array.from(page.items,item=>item.id),['keep']);assert.equal(loads,before);assert.deepEqual(checks,['keep','lost'])
   page.refresh();render();await flush();page=render();assert.equal(loads,before+1);assert.equal(page.items.length,2);env.driver.close()
 })
+test('the friends tab rechecks friendship as well as public visibility', async () => {
+  const env = runtime(), bodies = []
+  let revision = 0
+  const posts = loadTs('src/features/posts/api/posts.api.ts', {
+    '../../../lib/api-client': { apiRequest: async (_path, init) => { bodies.push(JSON.parse(init.body)); return [] } },
+  })
+  const { useFeedPage } = loadTs('src/features/feed/hooks/useFeedPage.ts', {
+    react: env.react, '../../../lib/api-client': env.api,
+    '../../auth': { useSession: env.session.useSession }, '../../friends': { useRelationshipRevision: () => revision },
+    '../../posts/api/posts.api': posts,
+    '../api/feed.api': { getFriendsFeed: async () => ({ items: [{ id: 'public' }], nextCursor: 'next' }) },
+  }, { AbortSignal, setInterval: () => 1, clearInterval() {} })
+  const render = () => env.driver.render(() => useFeedPage('friends'))
+  render()
+  await flush()
+  assert.equal(render().items.length, 1)
+  revision++
+  assert.equal(render().items.length, 0)
+  await flush()
+  await flush()
+  assert.deepEqual(bodies, [{ ids: ['public'], friendsOnly: true }])
+  assert.equal(render().items.length, 0)
+  assert.equal(render().cursor, 'next')
+  env.driver.close()
+})
+
 test('checking new recommendations reuses the current session, including an empty first page', async () => {
   const env = runtime(), probes = []
   let tick, loads = 0
