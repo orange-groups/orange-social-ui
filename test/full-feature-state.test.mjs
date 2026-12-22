@@ -90,6 +90,37 @@ test('selected chat beyond first ten refreshes by peer, gets read/unfriend state
   await current.markRead('m1');current=render();assert.equal(current.newCount,1)
   await current.markRead('m2');current=render();assert.equal(current.newCount,0);assert.deepEqual(opens,['B','B']);env.driver.close()
 })
+test('socket send uses the same request ID for HTTP recovery and stops on account change', async () => {
+  for (const scenario of ['ack', 'timeout', 'switched']) {
+    const env = runtime(), sent = [], http = [], ack = deferred()
+    const live = {
+      connected: true, revision: 0, presence() {}, emitTyping() {}, changed() {},
+      send: payload => { sent.push(payload); return ack.promise },
+    }
+    const { useChatThread } = loadTs('src/features/chat/useChatThread.ts', {
+      react: env.react, '../../hooks/useAccountRequest': env.request, '../../hooks/usePrivateDraft': env.draft,
+      '../friends': { useRelationshipRevision: () => 0 }, './chat-context': { useChatRealtime: () => live },
+      './chat.api': {
+        openChat: async () => ({ conversation: null, canSend: true }),
+        sendMessage: async (receiverId, id, content) => { http.push({ receiverId, id, content }); return { id, content, sequence: 1 } },
+      },
+    }, { crypto: { randomUUID }, window: { setInterval: () => 1 }, clearInterval() {} })
+    const render = () => env.driver.render(() => useChatThread('B'))
+    render()
+    await flush()
+    render().type(' hello ')
+    const pending = render().send()
+    assert.equal(sent.length, 1)
+    const { requestId } = sent[0]
+    if (scenario === 'switched') env.session.setSession({ accessToken: 'C', user: { id: 'C' } })
+    ack.resolve(scenario === 'ack' ? { id: requestId, sequence: 1, content: 'hello' } : undefined)
+    await pending
+    assert.deepEqual(http, scenario === 'timeout' ? [{ receiverId: 'B', id: requestId, content: 'hello' }] : [])
+    assert.deepEqual(Array.from(render().items, item => item.id), scenario === 'switched' ? [] : [requestId])
+    env.driver.close()
+  }
+})
+
 test('late chat reconciliation after account switch does not publish private conversation or messages',async()=>{
   const env=runtime(),opened=deferred(),summaries=[]
   const hook=loadTs('src/features/chat/useChatThread.ts',{react:env.react,'../../hooks/useAccountRequest':env.request,'../../hooks/usePrivateDraft':env.draft,'../friends':{useRelationshipRevision:()=>0},'./chat-context':{useChatRealtime:()=>({revision:0,connected:false})},'./chat.api':{openChat:()=>opened.promise,messages:async()=>{throw Error('must never request old account history')}}},{document:{visibilityState:'visible'}}).useChatThread
