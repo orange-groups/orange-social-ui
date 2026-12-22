@@ -6,7 +6,8 @@ import { API_BASE_URL, getAccessToken } from '../../lib/api-client'
 import { getSession, subscribeSession } from '../auth/session.store'
 
 import { ChatContext as Context } from './chat-context'
-import type { Typing } from './chat-context'
+import type { Message } from './chat.api'
+import type { OutgoingMessage, Typing } from './chat-context'
 export function ChatRealtimeProvider({ children }: { children: ReactNode }) {
   const [revision, setRevision] = useState(0), [connected, setConnected] = useState(false), [typing, setTyping] = useState<Typing | null>(null)
   const socket = useRef<Socket | null>(null)
@@ -32,5 +33,29 @@ export function ChatRealtimeProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', visibility)
     return () => { unsubscribe(); clearInterval(poll); document.removeEventListener('visibilitychange', visibility); client.removeAllListeners(); client.disconnect(); socket.current = null }
   }, [])
-  return <Context.Provider value={{ revision, connected, typing, changed: () => setRevision(value => value + 1), emitTyping: (receiverId, isTyping) => { socket.current?.emit('chat:typing', { receiverId, isTyping }) }, presence: (userId, callback) => { socket.current?.timeout(3000).emit('chat:presence', { userId }, (error: Error | null, result: { userId: string; online: boolean }) => { if (!error && result?.userId === userId) callback(result.online) }) } }}>{children}</Context.Provider>
+  async function send(payload: OutgoingMessage): Promise<Message | undefined> {
+    const client = socket.current
+    if (!client?.connected) return
+    try {
+      const ack: Message | undefined = await client.timeout(5000).emitWithAck('chat:send', payload)
+      if (ack && ack.id === payload.requestId && ack.senderId === getSession().user?.id &&
+        ack.content === payload.content && ack.conversationId && Number.isSafeInteger(ack.sequence)) return ack
+    } catch {
+      // A missing acknowledgement can follow a successful commit. Reuse the same ID over HTTP.
+      return
+    }
+  }
+
+  return <Context.Provider value={{
+    revision, connected, typing, send,
+    changed: () => setRevision(value => value + 1),
+    emitTyping: (receiverId, isTyping) => {
+      socket.current?.emit('chat:typing', { receiverId, isTyping })
+    },
+    presence: (userId, callback) => {
+      socket.current?.timeout(3000).emit('chat:presence', { userId }, (error: Error | null, result: { userId: string; online: boolean }) => {
+        if (!error && result?.userId === userId) callback(result.online)
+      })
+    },
+  }}>{children}</Context.Provider>
 }
