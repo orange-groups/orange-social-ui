@@ -11,6 +11,36 @@ function runtime() {
   const draft=loadTs('src/hooks/usePrivateDraft.ts',{react,'../features/auth/session.store':session})
   return {driver,react,api,session,request,draft}
 }
+test('two save buttons share a write lock and ignore reads started during a write', async () => {
+  const env = runtime(), saving = deferred(), stale = deferred()
+  let calls = 0, reads = 0
+  const { useSavedPost } = loadTs('src/features/saved/useSavedPost.ts', {
+    react: env.react, '../../hooks/useAccountRequest': env.request,
+    '../auth/session.store': env.session, '../friends': { useRelationshipRevision: () => 0 },
+    './saved.api': {
+      getSaved: () => ++reads === 1 ? Promise.resolve({ saved: false }) : stale.promise,
+      setSaved: () => { calls++; return saving.promise },
+    },
+  })
+  const render = (both = true) => env.driver.render(() => {
+    const first = useSavedPost({ postId: 'post', initialSaved: false })
+    return [first, both && useSavedPost({ postId: 'post', initialSaved: false })]
+  })
+  render(false)
+  await flush()
+  const task = render(false)[0].toggle()
+  const other = render()[1]
+  assert.equal(other.status, 'saving')
+  await other.toggle()
+  assert.equal(calls, 1)
+  saving.resolve({ saved: true })
+  await task
+  stale.resolve({ saved: false })
+  await flush()
+  assert.ok(render().every(button => button.saved && button.status === 'idle'))
+  env.driver.close()
+})
+
 test('post value subscription sees edits/delete/count without changing original props and keeps newest revision',()=>{
   const env=runtime(),snapshots=[]
   const react={...env.react,useSyncExternalStore:(_subscribe,snapshot)=>{const value=snapshot();snapshots.push(value);return value}}
