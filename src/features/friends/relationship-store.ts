@@ -5,14 +5,14 @@ const listeners = new Set<() => void>()
 let channel: BroadcastChannel | undefined
 let stopListening: (() => void) | undefined
 
-function refresh() {
+export function refreshRelationships() {
   revision += 1
   listeners.forEach(listener => listener())
 }
 
 /** Re-read authoritative relationships, counts and content permissions after a mutation. */
 export function invalidateRelationships() {
-  refresh()
+  refreshRelationships()
   channel?.postMessage('changed')
 }
 
@@ -20,15 +20,15 @@ function subscribe(listener: () => void) {
   listeners.add(listener)
   if (!stopListening) {
     function onVisible() {
-      if (document.visibilityState === 'visible') refresh()
+      if (document.visibilityState === 'visible') refreshRelationships()
     }
     if (typeof BroadcastChannel !== 'undefined') {
       channel = new BroadcastChannel('orange-friend-relationships')
-      channel.onmessage = refresh
+      channel.onmessage = refreshRelationships
     }
     window.addEventListener('focus', onVisible)
     document.addEventListener('visibilitychange', onVisible)
-    // Changes on another device have no friend-specific realtime event yet.
+    // Reconcile missed updates after a network interruption.
     const timer = window.setInterval(onVisible, 45_000)
     stopListening = () => {
       window.removeEventListener('focus', onVisible)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useRelationshipRevision } from '../../friends'
+import { refreshRelationships, useRelationshipRevision } from '../../friends'
 import { getAccessToken } from '../../../lib/api-client'
 import { createNotificationsSocket } from '../../../lib/socket'
 import { getUnreadCount } from '../api/notifications.api'
@@ -53,6 +53,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }, 45_000)
     socket.on('connect', invalidate)
     socket.on('notifications:changed', invalidate)
+    socket.on('friends:changed', refreshRelationships)
     socket.on('connect_error', recoverConnection)
     socket.on('disconnect', onDisconnect)
     socket.connect()
@@ -66,6 +67,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onFocus)
       socket.off('connect', invalidate)
       socket.off('notifications:changed', invalidate)
+      socket.off('friends:changed', refreshRelationships)
       socket.off('connect_error', recoverConnection)
       socket.off('disconnect', onDisconnect)
       socket.disconnect()
