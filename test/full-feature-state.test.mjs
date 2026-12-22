@@ -144,6 +144,7 @@ test('story view starts only after image load in visible focused tab, never owne
     const window={setInterval:()=>1,setTimeout:()=>2,addEventListener:(name,fn)=>windowListeners.set(name,fn),removeEventListener:(name,fn)=>{if(windowListeners.get(name)===fn)windowListeners.delete(name)}}
     const { useStoryViewer }=loadTs('src/features/stories/hooks/useStoryViewer.ts',{
       react:{...env.react,useEffectEvent:fn=>fn},'../../../lib/api-client':env.api,
+      '../../friends': { useRelationshipRevision: () => 0 },
       './useStoryImage':{useStoryImage:path=>path && {src:'blob:test'}},
       '../stories.api':{
         story:async()=>({id:'story',author:{id:author},mediaUrl:'/media/assets/a/content',expiresAt:new Date(Date.now()+60000).toISOString()}),
