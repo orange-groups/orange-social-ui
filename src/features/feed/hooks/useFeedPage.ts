@@ -4,9 +4,9 @@ import { useSession } from '../../auth'
 import { useRelationshipRevision } from '../../friends'
 import { lookupPosts } from '../../posts/api/posts.api'
 import type { PersonalPost } from '../../posts'
-import { getFriendsFeed, getRecommendedFeed } from '../api/feed.api'
+import { checkRecommendations, getFriendsFeed, getRecommendedFeed } from '../api/feed.api'
 
-type Page = { items: PersonalPost[]; nextCursor: string | null; hasMore: boolean; mode?: 'ranked' | 'fallback'; expiresAt?: string }
+type Page = { items: PersonalPost[]; nextCursor: string | null; hasMore: boolean; mode?: 'ranked' | 'fallback'; expiresAt?: string; sessionId?: string }
 type FeedKey = { key: string; attempt: number; revision: number }
 type Result = FeedKey & { page?: Page; error?: boolean }
 
@@ -68,12 +68,21 @@ export function useFeedPage(mode: 'friends' | 'recommended', enabled = true) {
     let probing = false
     const timer = setInterval(() => {
       if (document.visibilityState !== 'visible' || probing) return
+      const view = latest.current
+      const page = currentResult(view.result, view)?.page
+      if (!page || (mode === 'recommended' && !page.sessionId)) return
       probing = true
-      const pollAttempt = latest.current.attempt
-      void load(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])).then(page => {
-        const old = latest.current.result
-        if (!controller.signal.aborted && old?.key === key && old.attempt === pollAttempt && old.page && page.items.some(item => !old.page!.items.some(post => post.id === item.id))) setNewPosts(true)
-      }, () => { /* Background discovery never replaces a visible page or its error state. */ }).finally(() => { probing = false })
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
+      const probe = mode === 'recommended' && page.sessionId
+        ? checkRecommendations(page.sessionId, signal).then(result => result.hasNewPosts)
+        : getFriendsFeed(signal).then(next => next.items.some(item => !page.items.some(post => post.id === item.id)))
+      const valid = () => !controller.signal.aborted && latest.current.attempt === view.attempt &&
+        latest.current.revision === view.revision && latest.current.key === view.key
+      void probe.then(found => {
+        if (valid() && found) setNewPosts(true)
+      }, error => {
+        if (valid() && mode === 'recommended' && error instanceof ApiError && error.status === 409) setMore('expired')
+      }).finally(() => { probing = false })
     }, 60000)
     return () => { controller.abort(); clearInterval(timer) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
