@@ -11,7 +11,7 @@ import { FeedPagination } from './FeedPagination'
 export function FriendsFeed() {
   const { t } = useTranslation('social')
   const [mode, setMode] = useState<'friends' | 'recommended'>('recommended')
-  const recommended = useFeedPage('recommended')
+  const recommended = useFeedPage('recommended', mode === 'recommended')
   const friends = useFeedPage('friends', mode === 'friends')
   const scroll = useRef({ friends: 0, recommended: 0 })
   return <section aria-label={t('recommended.title')}>
