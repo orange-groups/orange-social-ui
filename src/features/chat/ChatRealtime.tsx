@@ -50,10 +50,13 @@ export function ChatRealtimeProvider({ children }: { children: ReactNode }) {
     revision, connected, typing, send,
     changed: () => setRevision(value => value + 1),
     emitTyping: (receiverId, isTyping) => {
-      socket.current?.emit('chat:typing', { receiverId, isTyping })
+      const client = socket.current
+      if (client?.connected) client.volatile.emit('chat:typing', { receiverId, isTyping })
     },
     presence: (userId, callback) => {
-      socket.current?.timeout(3000).emit('chat:presence', { userId }, (error: Error | null, result: { userId: string; online: boolean }) => {
+      const client = socket.current
+      if (!client?.connected) return
+      client.timeout(3000).emit('chat:presence', { userId }, (error: Error | null, result: { userId: string; online: boolean }) => {
         if (!error && result?.userId === userId) callback(result.online)
       })
     },
