@@ -92,7 +92,12 @@ export function useChatThread(peerId?: string, initial?: Conversation, onSummary
     if (retry.current?.content !== content) retry.current = { content, id: crypto.randomUUID() }
     const request = begin(); pending.current = true; setSendStatus('sending')
     try {
-      const message = await sendMessage(actualPeer, retry.current.id, content, request.signal)
+      const requestId = retry.current.id
+      const ack = live.current.connected
+        ? await live.current.send({ receiverId: actualPeer, requestId, content })
+        : undefined
+      if (!request.isCurrent()) return
+      const message = ack ?? await sendMessage(actualPeer, requestId, content, request.signal)
       if (!request.isCurrent()) return
       history.current = merge(history.current, [message]); setItems(history.current); setDraft(''); retry.current = null; setSendStatus('idle'); live.current.emitTyping(actualPeer, false); live.current.changed()
     } catch { if (request.isCurrent()) { setSendStatus('error'); setAttempt(value => value + 1) } }
