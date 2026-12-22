@@ -193,6 +193,38 @@ test('story view starts only after image load in visible focused tab, never owne
     env.driver.close();assert.equal(listeners.size,0);assert.equal(windowListeners.size,0)
   }
 })
+test('an open story is masked until a relationship change is rechecked', async () => {
+  const env = runtime(), check = deferred()
+  let revision = 0
+  const { useStoryViewer } = loadTs('src/features/stories/hooks/useStoryViewer.ts', {
+    react: { ...env.react, useEffectEvent: fn => fn },
+    '../../../lib/api-client': env.api,
+    '../../friends': { useRelationshipRevision: () => revision },
+    './useStoryImage': { useStoryImage: () => ({ src: 'blob:story' }) },
+    '../stories.api': {
+      story: async () => revision ? check.promise : {
+        id: 's', author: { id: 'B' }, expiresAt: new Date(Date.now() + 60000).toISOString(),
+      },
+    },
+  }, {
+    window: { setTimeout: () => 1, setInterval: () => 2, addEventListener() {}, removeEventListener() {} },
+    document: { hidden: false, hasFocus: () => true, addEventListener() {}, removeEventListener() {} },
+    clearInterval() {}, clearTimeout() {},
+  })
+  const render = () => env.driver.render(() => useStoryViewer('s', 'A', () => {}, () => {}))
+  render()
+  await flush()
+  assert.equal(render().item.id, 's')
+  revision++
+  assert.equal(render().item, undefined)
+  check.reject(new env.api.ApiError('Unavailable', 404))
+  await flush()
+  await flush()
+  assert.equal(render().error, 'unavailable')
+  assert.equal(render().canView, false)
+  env.driver.close()
+})
+
 test('recommended page preserves visible items on middle-page errors, requires refresh for expired session and rechecks relations in place',async()=>{
   const env=runtime();let relation=0,loads=0,failure=500,checks=[]
   const posts=loadTs('src/features/posts/api/posts.api.ts',{'../../../lib/api-client':{apiRequest:async(path,init)=>{
