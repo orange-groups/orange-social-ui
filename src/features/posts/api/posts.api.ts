@@ -22,12 +22,12 @@ export function getPost(postId: string, signal: AbortSignal, audience: 'guest' |
   return apiRequest<PersonalPost>(`${path}/${encodeURIComponent(postId)}`, { signal })
 }
 
-export async function lookupPosts(ids: string[], signal: AbortSignal) {
+export async function lookupPosts(ids: string[], signal: AbortSignal, friendsOnly = false) {
   const unique = [...new Set(ids)]
   const visible: PersonalPost[] = []
   for (let offset = 0; offset < unique.length; offset += 50) {
     const batch = await apiRequest<PersonalPost[]>('/posts/lookup', {
-      method: 'POST', body: JSON.stringify({ ids: unique.slice(offset, offset + 50) }), signal,
+      method: 'POST', body: JSON.stringify({ ids: unique.slice(offset, offset + 50), friendsOnly: friendsOnly || undefined }), signal,
     })
     visible.push(...batch)
   }

@@ -11,6 +11,36 @@ function runtime() {
   const draft=loadTs('src/hooks/usePrivateDraft.ts',{react,'../features/auth/session.store':session})
   return {driver,react,api,session,request,draft}
 }
+test('two save buttons share a write lock and ignore reads started during a write', async () => {
+  const env = runtime(), saving = deferred(), stale = deferred()
+  let calls = 0, reads = 0
+  const { useSavedPost } = loadTs('src/features/saved/useSavedPost.ts', {
+    react: env.react, '../../hooks/useAccountRequest': env.request,
+    '../auth/session.store': env.session, '../friends': { useRelationshipRevision: () => 0 },
+    './saved.api': {
+      getSaved: () => ++reads === 1 ? Promise.resolve({ saved: false }) : stale.promise,
+      setSaved: () => { calls++; return saving.promise },
+    },
+  })
+  const render = (both = true) => env.driver.render(() => {
+    const first = useSavedPost({ postId: 'post', initialSaved: false })
+    return [first, both && useSavedPost({ postId: 'post', initialSaved: false })]
+  })
+  render(false)
+  await flush()
+  const task = render(false)[0].toggle()
+  const other = render()[1]
+  assert.equal(other.status, 'saving')
+  await other.toggle()
+  assert.equal(calls, 1)
+  saving.resolve({ saved: true })
+  await task
+  stale.resolve({ saved: false })
+  await flush()
+  assert.ok(render().every(button => button.saved && button.status === 'idle'))
+  env.driver.close()
+})
+
 test('post value subscription sees edits/delete/count without changing original props and keeps newest revision',()=>{
   const env=runtime(),snapshots=[]
   const react={...env.react,useSyncExternalStore:(_subscribe,snapshot)=>{const value=snapshot();snapshots.push(value);return value}}
@@ -60,6 +90,37 @@ test('selected chat beyond first ten refreshes by peer, gets read/unfriend state
   await current.markRead('m1');current=render();assert.equal(current.newCount,1)
   await current.markRead('m2');current=render();assert.equal(current.newCount,0);assert.deepEqual(opens,['B','B']);env.driver.close()
 })
+test('socket send uses the same request ID for HTTP recovery and stops on account change', async () => {
+  for (const scenario of ['ack', 'timeout', 'switched']) {
+    const env = runtime(), sent = [], http = [], ack = deferred()
+    const live = {
+      connected: true, revision: 0, presence() {}, emitTyping() {}, changed() {},
+      send: payload => { sent.push(payload); return ack.promise },
+    }
+    const { useChatThread } = loadTs('src/features/chat/useChatThread.ts', {
+      react: env.react, '../../hooks/useAccountRequest': env.request, '../../hooks/usePrivateDraft': env.draft,
+      '../friends': { useRelationshipRevision: () => 0 }, './chat-context': { useChatRealtime: () => live },
+      './chat.api': {
+        openChat: async () => ({ conversation: null, canSend: true }),
+        sendMessage: async (receiverId, id, content) => { http.push({ receiverId, id, content }); return { id, content, sequence: 1 } },
+      },
+    }, { crypto: { randomUUID }, window: { setInterval: () => 1 }, clearInterval() {} })
+    const render = () => env.driver.render(() => useChatThread('B'))
+    render()
+    await flush()
+    render().type(' hello ')
+    const pending = render().send()
+    assert.equal(sent.length, 1)
+    const { requestId } = sent[0]
+    if (scenario === 'switched') env.session.setSession({ accessToken: 'C', user: { id: 'C' } })
+    ack.resolve(scenario === 'ack' ? { id: requestId, sequence: 1, content: 'hello' } : undefined)
+    await pending
+    assert.deepEqual(http, scenario === 'timeout' ? [{ receiverId: 'B', id: requestId, content: 'hello' }] : [])
+    assert.deepEqual(Array.from(render().items, item => item.id), scenario === 'switched' ? [] : [requestId])
+    env.driver.close()
+  }
+})
+
 test('late chat reconciliation after account switch does not publish private conversation or messages',async()=>{
   const env=runtime(),opened=deferred(),summaries=[]
   const hook=loadTs('src/features/chat/useChatThread.ts',{react:env.react,'../../hooks/useAccountRequest':env.request,'../../hooks/usePrivateDraft':env.draft,'../friends':{useRelationshipRevision:()=>0},'./chat-context':{useChatRealtime:()=>({revision:0,connected:false})},'./chat.api':{openChat:()=>opened.promise,messages:async()=>{throw Error('must never request old account history')}}},{document:{visibilityState:'visible'}}).useChatThread
@@ -114,6 +175,7 @@ test('story view starts only after image load in visible focused tab, never owne
     const window={setInterval:()=>1,setTimeout:()=>2,addEventListener:(name,fn)=>windowListeners.set(name,fn),removeEventListener:(name,fn)=>{if(windowListeners.get(name)===fn)windowListeners.delete(name)}}
     const { useStoryViewer }=loadTs('src/features/stories/hooks/useStoryViewer.ts',{
       react:{...env.react,useEffectEvent:fn=>fn},'../../../lib/api-client':env.api,
+      '../../friends': { useRelationshipRevision: () => 0 },
       './useStoryImage':{useStoryImage:path=>path && {src:'blob:test'}},
       '../stories.api':{
         story:async()=>({id:'story',author:{id:author},mediaUrl:'/media/assets/a/content',expiresAt:new Date(Date.now()+60000).toISOString()}),
@@ -131,6 +193,38 @@ test('story view starts only after image load in visible focused tab, never owne
     env.driver.close();assert.equal(listeners.size,0);assert.equal(windowListeners.size,0)
   }
 })
+test('an open story is masked until a relationship change is rechecked', async () => {
+  const env = runtime(), check = deferred()
+  let revision = 0
+  const { useStoryViewer } = loadTs('src/features/stories/hooks/useStoryViewer.ts', {
+    react: { ...env.react, useEffectEvent: fn => fn },
+    '../../../lib/api-client': env.api,
+    '../../friends': { useRelationshipRevision: () => revision },
+    './useStoryImage': { useStoryImage: () => ({ src: 'blob:story' }) },
+    '../stories.api': {
+      story: async () => revision ? check.promise : {
+        id: 's', author: { id: 'B' }, expiresAt: new Date(Date.now() + 60000).toISOString(),
+      },
+    },
+  }, {
+    window: { setTimeout: () => 1, setInterval: () => 2, addEventListener() {}, removeEventListener() {} },
+    document: { hidden: false, hasFocus: () => true, addEventListener() {}, removeEventListener() {} },
+    clearInterval() {}, clearTimeout() {},
+  })
+  const render = () => env.driver.render(() => useStoryViewer('s', 'A', () => {}, () => {}))
+  render()
+  await flush()
+  assert.equal(render().item.id, 's')
+  revision++
+  assert.equal(render().item, undefined)
+  check.reject(new env.api.ApiError('Unavailable', 404))
+  await flush()
+  await flush()
+  assert.equal(render().error, 'unavailable')
+  assert.equal(render().canView, false)
+  env.driver.close()
+})
+
 test('recommended page preserves visible items on middle-page errors, requires refresh for expired session and rechecks relations in place',async()=>{
   const env=runtime();let relation=0,loads=0,failure=500,checks=[]
   const posts=loadTs('src/features/posts/api/posts.api.ts',{'../../../lib/api-client':{apiRequest:async(path,init)=>{
@@ -145,6 +239,56 @@ test('recommended page preserves visible items on middle-page errors, requires r
   relation++;render();await flush();await flush();page=render();assert.deepEqual(Array.from(page.items,item=>item.id),['keep']);assert.equal(loads,before);assert.deepEqual(checks,['keep','lost'])
   page.refresh();render();await flush();page=render();assert.equal(loads,before+1);assert.equal(page.items.length,2);env.driver.close()
 })
+test('the friends tab rechecks friendship as well as public visibility', async () => {
+  const env = runtime(), bodies = []
+  let revision = 0
+  const posts = loadTs('src/features/posts/api/posts.api.ts', {
+    '../../../lib/api-client': { apiRequest: async (_path, init) => { bodies.push(JSON.parse(init.body)); return [] } },
+  })
+  const { useFeedPage } = loadTs('src/features/feed/hooks/useFeedPage.ts', {
+    react: env.react, '../../../lib/api-client': env.api,
+    '../../auth': { useSession: env.session.useSession }, '../../friends': { useRelationshipRevision: () => revision },
+    '../../posts/api/posts.api': posts,
+    '../api/feed.api': { getFriendsFeed: async () => ({ items: [{ id: 'public' }], nextCursor: 'next' }) },
+  }, { AbortSignal, setInterval: () => 1, clearInterval() {} })
+  const render = () => env.driver.render(() => useFeedPage('friends'))
+  render()
+  await flush()
+  assert.equal(render().items.length, 1)
+  revision++
+  assert.equal(render().items.length, 0)
+  await flush()
+  await flush()
+  assert.deepEqual(bodies, [{ ids: ['public'], friendsOnly: true }])
+  assert.equal(render().items.length, 0)
+  assert.equal(render().cursor, 'next')
+  env.driver.close()
+})
+
+test('checking new recommendations reuses the current session, including an empty first page', async () => {
+  const env = runtime(), probes = []
+  let tick, loads = 0
+  const { useFeedPage } = loadTs('src/features/feed/hooks/useFeedPage.ts', {
+    react: env.react, '../../../lib/api-client': env.api,
+    '../../auth': { useSession: env.session.useSession }, '../../friends': { useRelationshipRevision: () => 0 },
+    '../../posts/api/posts.api': {},
+    '../api/feed.api': {
+      getRecommendedFeed: async () => { loads++; return { items: [], nextCursor: null, sessionId: 'session' } },
+      checkRecommendations: async id => { probes.push(id); return { hasNewPosts: true } },
+    },
+  }, { AbortSignal, setInterval: fn => { tick = fn; return 1 }, clearInterval() {}, document: { visibilityState: 'visible' } })
+  const render = () => env.driver.render(() => useFeedPage('recommended'))
+  render()
+  await flush()
+  assert.equal(render().newPosts, false)
+  tick()
+  await flush()
+  assert.equal(render().newPosts, true)
+  assert.deepEqual(probes, ['session'])
+  assert.equal(loads, 1)
+  env.driver.close()
+})
+
 test('a publish during refresh survives a late first page, preserving the cursor without duplicate posts', async () => {
   const env = runtime(), first = deferred()
   const created = { id: 'new', author: { id: 'A' } }
