@@ -207,6 +207,30 @@ test('recommended page preserves visible items on middle-page errors, requires r
   relation++;render();await flush();await flush();page=render();assert.deepEqual(Array.from(page.items,item=>item.id),['keep']);assert.equal(loads,before);assert.deepEqual(checks,['keep','lost'])
   page.refresh();render();await flush();page=render();assert.equal(loads,before+1);assert.equal(page.items.length,2);env.driver.close()
 })
+test('checking new recommendations reuses the current session, including an empty first page', async () => {
+  const env = runtime(), probes = []
+  let tick, loads = 0
+  const { useFeedPage } = loadTs('src/features/feed/hooks/useFeedPage.ts', {
+    react: env.react, '../../../lib/api-client': env.api,
+    '../../auth': { useSession: env.session.useSession }, '../../friends': { useRelationshipRevision: () => 0 },
+    '../../posts/api/posts.api': {},
+    '../api/feed.api': {
+      getRecommendedFeed: async () => { loads++; return { items: [], nextCursor: null, sessionId: 'session' } },
+      checkRecommendations: async id => { probes.push(id); return { hasNewPosts: true } },
+    },
+  }, { AbortSignal, setInterval: fn => { tick = fn; return 1 }, clearInterval() {}, document: { visibilityState: 'visible' } })
+  const render = () => env.driver.render(() => useFeedPage('recommended'))
+  render()
+  await flush()
+  assert.equal(render().newPosts, false)
+  tick()
+  await flush()
+  assert.equal(render().newPosts, true)
+  assert.deepEqual(probes, ['session'])
+  assert.equal(loads, 1)
+  env.driver.close()
+})
+
 test('a publish during refresh survives a late first page, preserving the cursor without duplicate posts', async () => {
   const env = runtime(), first = deferred()
   const created = { id: 'new', author: { id: 'A' } }
