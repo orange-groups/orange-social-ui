@@ -51,23 +51,26 @@ function StoryCover({ items, own, open }: { items: Story[]; own: boolean; open: 
 
 export function StoryStrip() {
   const { user } = useSession()
-  const revision = useRelationshipRevision()
-  return user && <AccountStories key={`${user.id}:${revision}`} user={user} />
+  return user && <AccountStories key={user.id} user={user} />
 }
 
 function AccountStories({ user }: { user: Story['author'] }) {
   const userId = user.id
   const { t } = useTranslation('home')
-  const list = usePagedResource(userId, stories)
+  const revision = useRelationshipRevision()
+  const list = usePagedResource(`${userId}:${revision}`, stories)
   const [creating, setCreating] = useState(false)
   const [selection, setSelection] = useState<{ ids: string[]; index: number }>()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const tick = () => setNow(Date.now())
-    const timer = window.setInterval(tick, 10000)
+    const expiries = list.items.map(item => Date.parse(item.expiresAt)).filter(time => time > now)
+    const timer = expiries.length
+      ? window.setTimeout(tick, Math.max(1, Math.min(...expiries) - Date.now()))
+      : undefined
     document.addEventListener('visibilitychange', tick)
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick) }
-  }, [])
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', tick) }
+  }, [list.items, now])
 
   const groups = new Map<string, Story[]>()
   for (const item of list.items) {
