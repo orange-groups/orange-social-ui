@@ -43,7 +43,7 @@ export function useFeedPage(mode: 'friends' | 'recommended', enabled = true) {
         let page: Page
         if (previous?.key === key && previous.attempt === attempt && previous.page) {
           // Revalidate permissions without creating a new ranked session or changing displayed order.
-          const items = await lookupPosts(previous.page.items.map(post => post.id), signal)
+          const items = await lookupPosts(previous.page.items.map(post => post.id), signal, mode === 'friends')
           page = { ...previous.page, items }
         } else page = await load(signal)
         if (controller.signal.aborted) return
