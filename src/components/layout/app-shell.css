@@ -121,7 +121,7 @@
 .feed-suggestion:hover, .feed-side-link:hover { text-decoration: underline; }
 
 @media (max-width: 1200px) {
-  .orange-feed { --rail-width: 262px; --shell-columns: 188px minmax(0, 1fr) var(--rail-width); --shell-gap: 20px; --shell-gutter: 20px; }
+  .orange-feed { --shell-columns: 188px minmax(0, 1fr) var(--rail-width); --shell-gap: 20px; --shell-gutter: 20px; }
 }
 @media (max-width: 1050px) {
   .orange-feed { --shell-columns: 176px minmax(0, 1fr); --shell-width: 920px; }

@@ -1,13 +1,14 @@
 import { useState } from 'react'
+import type { FriendSummary } from '../../friends'
 
 export function useQuickChat() {
-  const [selectedId, setSelectedId] = useState<string>()
+  const [selected, setSelected] = useState<FriendSummary>()
   const [isMinimized, setMinimized] = useState(false)
 
-  function select(id?: string) {
-    setSelectedId(id)
+  function select(user?: FriendSummary) {
+    setSelected(user)
     setMinimized(false)
   }
 
-  return { selectedId, select, isMinimized, setMinimized }
+  return { selected, select, isMinimized, setMinimized }
 }

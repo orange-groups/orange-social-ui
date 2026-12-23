@@ -12,6 +12,7 @@ import { NotificationsBell, NotificationsProvider } from '../../features/notific
 import { RelationshipFeedback } from '../../features/friends'
 import { ChatRealtimeProvider } from '../../features/chat'
 import { FeedIcon } from '../../features/feed/components/FeedIcon'
+import { HomeFeedProvider } from '../../features/feed/HomeFeedProvider'
 import '../../features/feed/feed.css'
 import '../../styles/feature-controls.css'
 import './app-shell.css'
@@ -76,7 +77,7 @@ function GuestLayout() {
         <Link className="feed-primary" to="/login" state={{ from: pathname + search + hash }}>{t('login')}</Link>
       </div>
     </div></header>
-    <main className="feed-layout feed-main"><Outlet /></main>
+    <main className="feed-layout feed-main"><HomeFeedProvider><Outlet /></HomeFeedProvider></main>
   </div>
 }
 
@@ -105,7 +106,7 @@ function MemberLayout() {
     </div></header>
     <div className={`feed-layout${hasRightRail ? '' : ' feed-layout--two-column'}`}>
       <AppSidebar />
-      <main className="feed-main"><RelationshipFeedback /><Outlet /></main>
+      <main className="feed-main"><RelationshipFeedback /><HomeFeedProvider><Outlet /></HomeFeedProvider></main>
       {hasRightRail && <AppRightRail inbox={inbox} />}
     </div>
   </>
