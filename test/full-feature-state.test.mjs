@@ -88,6 +88,7 @@ function loadChatThread(env, api, realtime, relationship = () => 0) {
     '../../../hooks/usePrivateDraft': env.draft,
     '../../../lib/api-client': env.api,
     '../chat.api': api,
+    '../chat-context': { useChatRealtime: () => realtime },
   }, { crypto: { randomUUID } })
   return loadTs('src/features/chat/useChatThread.ts', {
     react: env.react,
@@ -115,6 +116,33 @@ test('selected chat beyond first ten refreshes by peer, gets read/unfriend state
   render();await flush();await flush();current=render();assert.equal(current.canSend,false);assert.equal(current.conversation.peerLastReadMessageId,'m1');assert.equal(current.newCount,1);assert.equal(summaries.at(-1).canSend,false)
   await current.markRead('m1');current=render();assert.equal(current.newCount,1)
   await current.markRead('m2');current=render();assert.equal(current.newCount,0);assert.deepEqual(opens,['B','B']);env.driver.close()
+})
+test('socket send uses the same request ID for HTTP recovery and stops on account change', async () => {
+  for (const scenario of ['ack', 'timeout', 'switched']) {
+    const env = runtime(), sent = [], http = [], ack = deferred()
+    const live = {
+      connected: true, revision: 0, presence() {}, emitTyping() {}, changed() {},
+      send: payload => { sent.push(payload); return ack.promise },
+    }
+    const useChatThread = loadChatThread(env, {
+      openChat: async () => ({ conversation: null, canSend: true }),
+      sendMessage: async (receiverId, id, content) => { http.push({ receiverId, id, content }); return { id, content, sequence: 1 } },
+    }, live)
+    const render = () => env.driver.render(() => useChatThread('B'))
+    render()
+    await flush()
+    render().type(' hello ')
+    const pending = render().send()
+    assert.equal(sent.length, 1)
+    const { requestId } = sent[0]
+    assert.equal(render().items[0].id, requestId)
+    if (scenario === 'switched') env.session.setSession({ accessToken: 'C', user: { id: 'C' } })
+    ack.resolve(scenario === 'ack' ? { id: requestId, sequence: 1, content: 'hello' } : undefined)
+    await pending
+    assert.deepEqual(http, scenario === 'timeout' ? [{ receiverId: 'B', id: requestId, content: 'hello' }] : [])
+    assert.deepEqual(Array.from(render().items, item => item.id), scenario === 'switched' ? [] : [requestId])
+    env.driver.close()
+  }
 })
 test('a failed quick like becomes a retryable draft and keeps the original request id', async () => {
   const env = runtime(), requests = []
@@ -308,6 +336,58 @@ test('recommended page preserves visible items on middle-page errors, requires r
   failure=409;await page.loadMore();page=render();assert.equal(page.more,'expired');const before=loads;await page.loadMore();assert.equal(loads,before)
   relation++;render();await flush();await flush();page=render();assert.deepEqual(Array.from(page.items,item=>item.id),['keep']);assert.equal(loads,before);assert.deepEqual(checks,['keep','lost'])
   page.refresh();render();await flush();page=render();assert.equal(loads,before+1);assert.equal(page.items.length,2);env.driver.close()
+})
+test('two save buttons share a write lock and ignore reads started during a write', async () => {
+  const env = runtime(), saving = deferred(), stale = deferred()
+  let calls = 0, reads = 0
+  const { useSavedPost } = loadTs('src/features/saved/useSavedPost.ts', {
+    react: env.react, '../../hooks/useAccountRequest': env.request,
+    '../auth/session.store': env.session, '../friends': { useRelationshipRevision: () => 0 },
+    './saved.api': {
+      getSaved: () => ++reads === 1 ? Promise.resolve({ saved: false }) : stale.promise,
+      setSaved: () => { calls++; return saving.promise },
+    },
+  })
+  const render = (both = true) => env.driver.render(() => {
+    const first = useSavedPost({ postId: 'post', initialSaved: false })
+    return [first, both && useSavedPost({ postId: 'post', initialSaved: false })]
+  })
+  render(false)
+  const task = render(false)[0].toggle()
+  const other = render()[1]
+  assert.equal(other.status, 'saving')
+  await other.toggle()
+  assert.equal(calls, 1)
+  saving.resolve({ saved: true })
+  await task
+  stale.resolve({ saved: false })
+  await flush()
+  assert.ok(render().every(button => button.saved && button.status === 'idle'))
+  env.driver.close()
+})
+test('returning to empty recommendations checks the existing session once', async () => {
+  const env = runtime(), probes = []
+  let loads = 0
+  const { useFeedPage } = loadTs('src/features/feed/hooks/useFeedPage.ts', {
+    react: env.react, '../../../lib/api-client': env.api,
+    '../../auth': { useSession: env.session.useSession }, '../../friends': { useRelationshipRevision: () => 0 },
+    '../../posts/api/posts.api': {},
+    '../api/feed.api': {
+      getRecommendedFeed: async () => { loads++; return { items: [], nextCursor: null, sessionId: 'session' } },
+      checkRecommendations: async id => { probes.push(id); return { hasNewPosts: true } },
+    },
+  }, { AbortSignal })
+  const render = (enabled = true) => env.driver.render(() => useFeedPage('recommended', enabled))
+  render()
+  await flush()
+  assert.equal(render().newPosts, false)
+  render(false)
+  render()
+  await flush()
+  assert.equal(render().newPosts, true)
+  assert.deepEqual(probes, ['session'])
+  assert.equal(loads, 1)
+  env.driver.close()
 })
 test('a publish during refresh survives a late first page, preserving the cursor without duplicate posts', async () => {
   const env = runtime(), first = deferred()

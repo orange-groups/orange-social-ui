@@ -52,6 +52,7 @@ function FeedPanel({ mode, hidden, feed }: {
   return <div data-feed-panel={mode} hidden={hidden}>
     <div className="feed-section-title feed-list-title"><h2>{t(`recommended.${mode}`, { ns: 'social' })}</h2><button type="button" className="feature-control feed-primary" disabled={feed.isLoading} onClick={feed.refresh}>{t('friendFeed.refresh')}</button></div>
     {feed.feedMode === 'fallback' && <p role="status">{t('recommended.fallback', { ns: 'social' })}</p>}
+    {feed.newPosts && <button className="feature-control" type="button" onClick={feed.refresh}>{t('recommended.newPosts', { ns: 'social' })}</button>}
     {feed.isLoading && <p className="feed-card feed-empty" role="status">{t('friendFeed.loading')}</p>}
     {feed.hasError && <p className="feed-card feed-empty" role="alert">{t('friendFeed.error')}</p>}
     {!feed.isLoading && !feed.hasError && !feed.items.length && <div className="feed-card feed-empty">

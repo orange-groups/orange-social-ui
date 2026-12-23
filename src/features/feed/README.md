@@ -12,7 +12,7 @@ Friends and Following load on first selection. Following reads `/feed/following`
 
 No timeline polls for new pages. On pagination at least 45 seconds after the last check, `POST /posts/changes` (guest: `/public/posts/changes`) rechecks cached IDs and versions in batches of 50. Merge counters and edits by ID and drop omitted posts. Remote edits and deletions can remain visible until the next check or refresh. Deploy these endpoints before the UI. Saved flags have a separate 45-second cache; remounted private media still needs authorization.
 
-Ranked fallback is server-declared. A page error retains previously loaded pages, and HTTP 409 on an expired recommendation cursor asks for explicit refresh. Undoing a recommendation hide refreshes with current authorization.
+Returning to a cached For You tab checks `/feed/recommended/:sessionId/updates` once and offers to show new posts without changing the current order. Ranked fallback is server-declared. A page error retains previously loaded pages, and HTTP 409 on an expired recommendation cursor asks for explicit refresh. Undoing a recommendation hide refreshes with current authorization.
 
 Protected attachments are fetched as authenticated API-origin blobs, with cancellation and URL revocation. Legacy public attachments are only displayed on public posts. Post uploads use reusable request IDs and owned managed assets; partial retries preserve completed uploads. Post editing sends retained media IDs, new asset IDs and exact final `mediaOrder`.
 
