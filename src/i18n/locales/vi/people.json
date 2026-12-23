@@ -8,9 +8,9 @@
     "remove": "Bỏ chặn",
     "confirm": "Chặn {{name}}?",
     "confirmRemove": "Bỏ chặn {{name}}?",
-    "description": "Hai bạn sẽ không thấy hồ sơ, bài viết và tin nhắn của nhau khi đăng nhập. Thao tác này cũng hủy kết bạn, lời mời đang chờ và lượt theo dõi của cả hai.",
+    "description": "Hai bạn sẽ không thấy hồ sơ, bài viết và tin nhắn của nhau khi đăng nhập. Quan hệ bạn bè, lời mời đang chờ và lượt theo dõi sẽ tạm dừng.",
     "publicNote": "Bạn có thể bỏ chặn trong Bạn bè → Đã chặn. Nội dung công khai vẫn xem được khi đăng xuất.",
-    "removeDescription": "Nếu cả hai đều đã bỏ chặn, hai bạn có thể xem lại hồ sơ và tin nhắn cũ. Quan hệ bạn bè và lượt theo dõi không tự khôi phục.",
+    "removeDescription": "Khi không còn ai chặn người kia, hai bạn sẽ xem lại được hồ sơ và tin nhắn cũ. Quan hệ bạn bè, lượt theo dõi và lời mời đang chờ sẽ trở về trạng thái trước khi chặn.",
     "error": "Không cập nhật được danh sách chặn. Vui lòng thử lại."
   },
   "friends": {
