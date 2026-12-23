@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { usePagedResource } from '../../hooks/usePagedResource'
 import { useSession } from '../auth'
+import { useRelationshipRevision } from '../friends'
 import { FeedIcon } from '../feed/components/FeedIcon'
 import { conversations, type ChatUser, type Conversation } from './chat.api'
 import { useChatRealtime } from './chat-context'
@@ -14,7 +15,8 @@ import './chat.css'
 function useConversations() {
   const { user } = useSession()
   const { revision } = useChatRealtime()
-  const list = usePagedResource(`chat:${user?.id}`, conversations)
+  const access = useRelationshipRevision('blocks')
+  const list = usePagedResource(`chat:${user?.id}:${access}`, conversations)
   const update = useRef(list.updateItems)
   useEffect(() => { update.current = list.updateItems })
   useEffect(() => {
@@ -27,7 +29,7 @@ function useConversations() {
       })
     }, () => { /* Keep the current list during a temporary connection failure. */ })
     return () => controller.abort()
-  }, [revision])
+  }, [revision, access])
   return list
 }
 
