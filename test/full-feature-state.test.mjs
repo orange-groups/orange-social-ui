@@ -81,16 +81,33 @@ test('saved state ignores late initial read after mutation and late mutation aft
   let hook=second.driver.render(()=>api.useSavedPost({postId:'p',initialSaved:false}));const changing=hook.toggle();second.session.setSession({accessToken:'B',user:{id:'B'}});late.resolve({saved:true});await changing
   hook=second.driver.render(()=>api.useSavedPost({postId:'p',initialSaved:false}));assert.equal(hook.saved,false);second.driver.close()
 })
+function loadChatThread(env, api, realtime, relationship = () => 0) {
+  const outbox = loadTs('src/features/chat/hooks/useChatOutbox.ts', {
+    react: { ...env.react, useEffectEvent: fn => fn },
+    '../../../hooks/useAccountRequest': env.request,
+    '../../../hooks/usePrivateDraft': env.draft,
+    '../../../lib/api-client': env.api,
+    '../chat.api': api,
+  }, { crypto: { randomUUID } })
+  return loadTs('src/features/chat/useChatThread.ts', {
+    react: env.react,
+    '../../hooks/useAccountRequest': env.request,
+    '../friends': { useRelationshipRevision: relationship },
+    './chat-context': { useChatRealtime: () => realtime },
+    './chat.api': api,
+    './hooks/useChatOutbox': outbox,
+  }, { document: { visibilityState: 'visible' }, window: { setInterval: () => 1 }, clearInterval() {} }).useChatThread
+}
 test('selected chat beyond first ten refreshes by peer, gets read/unfriend state and keeps incoming indication until visible',async()=>{
   const env=runtime();let relationship=0,remote={id:'old-thread-11',peer:{id:'B'},canSend:true,peerLastReadMessageId:null},incoming=[]
   const summaries=[],opens=[]
   const realtime={revision:0,connected:false,presence:()=>{},emitTyping:()=>{},changed:()=>{}}
   const initialMessage={id:'m1',sequence:1,senderId:'A',conversationId:remote.id,content:'old'}
-  const hook=loadTs('src/features/chat/useChatThread.ts',{react:env.react,'../../lib/api-client':env.api,'../../hooks/useAccountRequest':env.request,'../../hooks/usePrivateDraft':env.draft,'../friends':{useRelationshipRevision:()=>relationship},'./chat-context':{useChatRealtime:()=>realtime},'./chat.api':{
+  const hook=loadChatThread(env,{
     openChat:async peer=>{opens.push(peer);return{conversation:{...remote},canSend:remote.canSend}},
     conversations:async()=>({items:Array.from({length:10},(_,i)=>({id:`recent-${i}`}))}),
     messages:async(_id,_signal,options)=>({items:options.after?incoming:[initialMessage],nextCursor:null}),readMessages:async()=>({}),sendMessage:async()=>({}),
-  }},{crypto:{randomUUID},document:{visibilityState:'visible'},window:{setInterval:()=>1},clearInterval:()=>{}}).useChatThread
+  },realtime,()=>relationship)
   const initial={...remote}
   const render=()=>env.driver.render(()=>hook(undefined,initial,value=>summaries.push(value)))
   render();await flush();await flush();let current=render();assert.equal(current.canSend,true);assert.deepEqual(opens,['B'])
@@ -102,22 +119,14 @@ test('selected chat beyond first ten refreshes by peer, gets read/unfriend state
 test('a failed quick like becomes a retryable draft and keeps the original request id', async () => {
   const env = runtime(), requests = []
   const realtime = { revision: 0, connected: false, presence() {}, emitTyping() {}, changed() {} }
-  const { useChatThread } = loadTs('src/features/chat/useChatThread.ts', {
-    react: env.react,
-    '../../lib/api-client': env.api,
-    '../../hooks/useAccountRequest': env.request,
-    '../../hooks/usePrivateDraft': env.draft,
-    '../friends': { useRelationshipRevision: () => 0 },
-    './chat-context': { useChatRealtime: () => realtime },
-    './chat.api': {
-      openChat: async () => ({ conversation: null, canSend: true }),
-      sendMessage: async (receiverId, requestId, content) => {
-        requests.push({ receiverId, requestId, content })
-        if (requests.length === 1) throw new Error('lost response')
-        return { id: 'm1', conversationId: 'c1', senderId: 'A', sequence: 1, content }
-      },
+  const useChatThread = loadChatThread(env, {
+    openChat: async () => ({ conversation: null, canSend: true }),
+    sendMessage: async (receiverId, requestId, content) => {
+      requests.push({ receiverId, requestId, content })
+      if (requests.length === 1) throw new Error('lost response')
+      return { id: requestId, conversationId: 'c1', senderId: 'A', sequence: 1, content }
     },
-  }, { crypto: { randomUUID }, window: { setInterval: () => 1 }, clearInterval() {} })
+  }, realtime)
   const render = () => env.driver.render(() => useChatThread('B'))
   render()
   await flush()
@@ -132,9 +141,154 @@ test('a failed quick like becomes a retryable draft and keeps the original reque
   assert.equal(render().draft, '')
   env.driver.close()
 })
+test('chat renders immediately while opening, then sends in order while history is still loading', async () => {
+  const env = runtime(), opened = deferred(), history = deferred(), started = deferred(), first = deferred()
+  const sent = [], reads = []
+  const useChatThread = loadChatThread(env, {
+    openChat: () => opened.promise,
+    messages: () => history.promise,
+    readMessages: async (_, id) => reads.push(id),
+    sendMessage: async (_, id, content) => {
+      sent.push({ id, content })
+      if (sent.length === 1) { started.resolve(); await first.promise }
+      return { id, senderId: 'A', conversationId: 'c1', content, sequence: sent.length + 1 }
+    },
+  }, { revision: 0, presence() {}, emitTyping() {}, changed() {} })
+  const render = () => env.driver.render(() => useChatThread('B'))
+  render().type(' first ')
+  const sending = render().send()
+  const pending = render().items[0]
+  assert.equal(pending.content, 'first')
+  assert.equal(pending.delivery, 'sending')
+  assert.equal(render().draft, '')
+  assert.equal(sent.length, 0)
+  opened.resolve({ conversation: { id: 'c1', peer: { id: 'B' } }, canSend: true })
+  await started.promise
+  assert.equal(render().status, 'loading')
+  assert.equal(sent[0].id, pending.id)
+  await render().markRead(pending.id)
+  assert.equal(reads.length, 0)
+  const second = render().send('👍')
+  const like = render().items.at(-1)
+  render().type('keep typing')
+  assert.deepEqual(Array.from(render().items, m => m.content), ['first', '👍'])
+  assert.equal(sent.length, 1)
+  history.resolve({ items: [{ id: 'old', senderId: 'B', sequence: 1 }], nextCursor: null })
+  await flush()
+  assert.deepEqual(Array.from(render().items, m => m.id), ['old', pending.id, like.id])
+  first.resolve()
+  await Promise.all([sending, second])
+  assert.deepEqual(sent.map(m => m.content), ['first', '👍'])
+  assert.deepEqual(Array.from(render().items, m => m.sequence), [1, 2, 3])
+  assert.equal(render().draft, 'keep typing')
+  assert.equal(render().sendStatus, 'idle')
+  env.driver.close()
+})
+test('chat history can acknowledge a local message before a lost send response', async () => {
+  const env = runtime(), history = deferred(), post = deferred()
+  const useChatThread = loadChatThread(env, {
+    openChat: async () => ({ conversation: { id: 'c1', peer: { id: 'B' } }, canSend: true }),
+    messages: () => history.promise,
+    sendMessage: () => post.promise,
+  }, { revision: 0, presence() {}, emitTyping() {}, changed() {} })
+  const render = () => env.driver.render(() => useChatThread('B'))
+  render()
+  await flush()
+  const sending = render().send('hello')
+  const { id } = render().items[0]
+  history.resolve({ items: [{ id, senderId: 'A', content: 'hello', sequence: 1 }], nextCursor: null })
+  await flush()
+  assert.equal(render().sendStatus, 'idle')
+  post.reject(new Error('lost response'))
+  await sending
+  assert.equal(render().draft, '')
+  assert.equal(render().items.length, 1)
+  assert.equal(render().items[0].sequence, 1)
+  env.driver.close()
+})
+test('chat keeps a newer draft when retrying or discarding a failed bubble', async () => {
+  const env = runtime(), post = deferred(), ids = []
+  const useChatThread = loadChatThread(env, {
+    openChat: async () => ({ conversation: null, canSend: true }),
+    sendMessage: (_, id) => { ids.push(id); return post.promise },
+  }, { revision: 0, presence() {}, emitTyping() {}, changed() {} })
+  const render = () => env.driver.render(() => useChatThread('B'))
+  render()
+  await flush()
+  const sending = render().send('hello')
+  render().type('next')
+  post.reject(new Error('offline'))
+  await sending
+  const failed = render().items[0]
+  assert.equal(failed.delivery, 'error')
+  assert.equal(render().draft, 'next')
+  await render().send(failed.content, failed.id)
+  assert.deepEqual(ids, [failed.id, failed.id])
+  assert.equal(render().items.length, 1)
+  render().dismiss(failed.id)
+  assert.equal(render().items.length, 0)
+  assert.equal(render().draft, 'next')
+  env.driver.close()
+})
+test('queued chat messages stay local if permission is denied or the account changes', async () => {
+  for (const switchAccount of [false, true]) {
+    const env = runtime(), opened = deferred(), sent = []
+    const useChatThread = loadChatThread(env, {
+      openChat: () => opened.promise,
+      sendMessage: (_, id) => sent.push(id),
+    }, { revision: 0, presence() {}, emitTyping() {}, changed() {} })
+    const render = () => env.driver.render(() => useChatThread('B'))
+    const sending = render().send('hello')
+    assert.equal(render().items[0].delivery, 'sending')
+    if (switchAccount) env.session.setSession({ accessToken: 'C', user: { id: 'C' } })
+    opened.resolve({ conversation: null, canSend: switchAccount })
+    await flush()
+    if (switchAccount) assert.equal(render().items.length, 0)
+    else {
+      await sending
+      assert.equal(render().canSend, false)
+      assert.equal(render().items[0].delivery, 'error')
+    }
+    env.driver.close()
+    await sending
+    assert.equal(sent.length, 0)
+  }
+})
+test('expanding quick chat during a send lets the new thread retry the interrupted request', async () => {
+  const quick = runtime(), page = runtime(), first = deferred(), ids = []
+  const drafts = new Map()
+  const sharedDrafts = {
+    usePrivateDraft: (key, fallback) => [drafts.get(key) ?? fallback, next => drafts.set(key, next)],
+  }
+  const api = {
+    openChat: async () => ({ conversation: null, canSend: true }),
+    sendMessage: async (_, id, content) => {
+      ids.push(id)
+      if (ids.length === 1) await first.promise
+      return { id, senderId: 'A', content, sequence: 1 }
+    },
+  }
+  const live = { revision: 0, presence() {}, emitTyping() {}, changed() {} }
+  const quickHook = loadChatThread({ ...quick, draft: sharedDrafts }, api, live)
+  const pageHook = loadChatThread({ ...page, draft: sharedDrafts }, api, live)
+  const render = () => page.driver.render(() => pageHook('B'))
+  quick.driver.render(() => quickHook('B'))
+  await flush()
+  const sending = quick.driver.render(() => quickHook('B')).send('hello')
+  assert.equal(render().items[0].delivery, 'sending')
+  quick.driver.close()
+  first.resolve()
+  await sending
+  const failed = render().items[0]
+  assert.equal(failed.delivery, 'error')
+  await render().send(failed.content, failed.id)
+  assert.deepEqual(ids, [failed.id, failed.id])
+  assert.equal(render().items[0].sequence, 1)
+  page.driver.close()
+})
 test('late chat reconciliation after account switch does not publish private conversation or messages',async()=>{
   const env=runtime(),opened=deferred(),summaries=[]
-  const hook=loadTs('src/features/chat/useChatThread.ts',{react:env.react,'../../lib/api-client':env.api,'../../hooks/useAccountRequest':env.request,'../../hooks/usePrivateDraft':env.draft,'../friends':{useRelationshipRevision:()=>0},'./chat-context':{useChatRealtime:()=>({revision:0,connected:false})},'./chat.api':{openChat:()=>opened.promise,messages:async()=>{throw Error('must never request old account history')}}},{document:{visibilityState:'visible'}}).useChatThread
+  const hook=loadChatThread(env,{openChat:()=>opened.promise,messages:async()=>{throw Error('must never request old account history')}},{revision:0,connected:false})
   const render=()=>env.driver.render(()=>hook('B',undefined,value=>summaries.push(value)))
   render();env.session.setSession({accessToken:'C',user:{id:'C'}});opened.resolve({conversation:{id:'privateA',peer:{id:'B'}},canSend:true});await flush();await flush()
   const current=render();assert.equal(current.conversation,null);assert.equal(current.items.length,0);assert.equal(summaries.length,0);env.driver.close()

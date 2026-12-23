@@ -315,7 +315,8 @@
     "sending": "Đang gửi…",
     "retrySend": "Gửi lại",
     "send": "Gửi",
-    "sendError": "Chưa gửi được. Tin nhắn vẫn được giữ để bạn gửi lại.",
+    "sendError": "Chưa gửi được",
+    "discard": "Bỏ tin",
     "open": "Nhắn tin",
     "newMessages": "{{count}} tin nhắn mới ở dưới"
   },

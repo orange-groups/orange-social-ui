@@ -44,9 +44,11 @@ function NewChatIdentity({ id, ...presence }: Omit<IdentityProps, 'peer'> & { id
 }
 
 export function ChatThread({ peerId, initial, contact, onSummary, onBack, actions }: ChatThreadProps) {
-  const { t } = useTranslation(['social', 'home'])
+  const { t } = useTranslation(['social', 'home', 'people'])
   const thread = useChatThread(peerId, initial, onSummary)
-  const peer = thread.conversation ? thread.conversation.peer : contact ?? initial?.peer
+  // Polling can revoke an already open thread even if the socket event was missed.
+  const isUnavailable = thread.status !== 'loading' && !thread.conversation && !thread.canCompose
+  const peer = thread.conversation ? thread.conversation.peer : isUnavailable ? null : contact ?? initial?.peer
   const presence = { online: thread.online, typing: !!thread.typing }
   return <section className="chat-thread" aria-label={t('chat.messages')}>
     <header className="chat-thread-heading">
@@ -61,9 +63,10 @@ export function ChatThread({ peerId, initial, contact, onSummary, onBack, action
     {thread.status === 'error' && <p role="alert" className="chat-notice">{t('chat.loadError')}{' '}
       <button type="button" onClick={thread.retry}>{t('personalProfile.retry')}</button>
     </p>}
-    <ChatMessages thread={thread} />
+    {isUnavailable ? <div className="chat-message-area" /> : <ChatMessages thread={thread} />}
     {thread.status === 'ready' && !thread.canCompose
-      ? <p role="status" className="chat-notice chat-blocked"><FeedIcon name="lock" />{t('chat.blocked')}</p>
+      ? <p role="status" className="chat-notice chat-blocked"><FeedIcon name="lock" />
+        {isUnavailable ? t('blocks.noChat', { ns: 'people' }) : t('chat.blocked')}</p>
         : <ChatComposer thread={thread} receiver={peerId ?? peer?.id} />}
   </section>
 }

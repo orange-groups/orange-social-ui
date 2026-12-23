@@ -4,6 +4,7 @@ let revision = 0
 let changeRevision = 0
 let followRevision = 0
 let remoteFollowRevision = 0
+let blockRevision = 0
 export const RelationshipRefresh = createContext<'all' | 'changes'>('all')
 const listeners = new Set<() => void>()
 let channel: BroadcastChannel | undefined
@@ -25,6 +26,19 @@ export function invalidateRelationships() {
   channel?.postMessage('changed')
 }
 
+/** A block can revoke friendship, follow access and conversation history together. */
+export function refreshBlockAccess() {
+  blockRevision += 1
+  followRevision += 1
+  remoteFollowRevision += 1
+  changed()
+}
+
+export function announceBlockChange() {
+  refreshBlockAccess()
+  channel?.postMessage('blocks')
+}
+
 /** The initiating list updates its own rows; a cached timeline also needs the change. */
 export function announceFollowChange() {
   followRevision += 1
@@ -41,7 +55,8 @@ function subscribe(listener: () => void) {
     if (typeof BroadcastChannel !== 'undefined') {
       channel = new BroadcastChannel('orange-friend-relationships')
       channel.onmessage = event => {
-        if (event?.data === 'following') {
+        if (event?.data === 'blocks') refreshBlockAccess()
+        else if (event?.data === 'following') {
           followRevision += 1
           remoteFollowRevision += 1
           refresh()
@@ -50,7 +65,7 @@ function subscribe(listener: () => void) {
     }
     window.addEventListener('focus', onVisible)
     document.addEventListener('visibilitychange', onVisible)
-    // Changes on another device have no friend-specific realtime event yet.
+    // Fallback for missed changes and actions without a realtime event.
     const timer = window.setInterval(onVisible, 45_000)
     stopListening = () => {
       window.removeEventListener('focus', onVisible)
@@ -67,11 +82,12 @@ function subscribe(listener: () => void) {
   }
 }
 
-export function useRelationshipRevision(scope?: 'following' | 'remote-following' | 'changes') {
+export function useRelationshipRevision(scope?: 'following' | 'remote-following' | 'changes' | 'blocks') {
   const mode = useContext(RelationshipRefresh)
   return useSyncExternalStore(subscribe, () => {
     if (scope === 'following') return followRevision
     if (scope === 'remote-following') return remoteFollowRevision
+    if (scope === 'blocks') return blockRevision
     return (scope ?? mode) === 'changes' ? changeRevision : revision
   })
 }

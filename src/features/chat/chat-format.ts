@@ -1,5 +1,7 @@
 import type { Message } from './chat.api'
 
+type TimedMessage = Pick<Message, 'senderId' | 'createdAt'>
+
 export function searchText(value: string) {
   return value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
 }
@@ -8,12 +10,12 @@ export function sameDay(first: string, second: string) {
   return new Date(first).toDateString() === new Date(second).toDateString()
 }
 
-export function continuesGroup(first: Message, next?: Message) {
+export function continuesGroup(first: TimedMessage, next?: TimedMessage) {
   return !!next && first.senderId === next.senderId && sameDay(first.createdAt, next.createdAt)
     && Math.abs(Date.parse(next.createdAt) - Date.parse(first.createdAt)) < 5 * 60_000
 }
 
-export function startsTimeBlock(previous: Message | undefined, current: Message) {
+export function startsTimeBlock(previous: TimedMessage | undefined, current: TimedMessage) {
   return !previous || !sameDay(previous.createdAt, current.createdAt)
     || Date.parse(current.createdAt) - Date.parse(previous.createdAt) >= 30 * 60_000
 }

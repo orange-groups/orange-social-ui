@@ -1,11 +1,13 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { usePageTitle } from '../../../hooks/usePageTitle'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import { useSession } from '../../auth'
-import { FollowButton, FriendRequestActions } from '../../friends'
+import { FollowButton, FriendRequestActions, type FriendSummary } from '../../friends'
 import { PublicPostsSection } from '../../posts'
 import { ProfileShareLink } from '../components/ProfileShareLink'
+import { BlockDialog } from '../components/BlockDialog'
 import { SocialLayout } from '../components/SocialLayout'
 import { usePublicProfile } from '../hooks/usePublicProfile'
 import '../profile.css'
@@ -32,15 +34,19 @@ function ProfileNotFound() {
 }
 
 function PublicProfileView({ userId }: { userId: string }) {
-  const { t, i18n } = useTranslation('social')
+  const { t, i18n } = useTranslation(['social', 'people'])
+  const navigate = useNavigate()
+  const [target, setTarget] = useState<FriendSummary>()
   const { user } = useSession()
   const { state, retry, updateRelationship, updateFollow } = usePublicProfile(userId)
   const profile = state.status === 'loaded' ? state.profile : null
   const title = profile?.fullName ?? t('publicProfile.title')
   usePageTitle(title)
 
-  if (state.status === 'notFound') return <ProfileNotFound />
+  if (state.status === 'notFound' && !target) return <ProfileNotFound />
   return <SocialLayout title={title}>
+    {target && <BlockDialog person={target} action="block" onClose={() => setTarget(undefined)}
+      onSuccess={() => navigate('/friends?view=blocked', { replace: true })} />}
     <div className="social-stack">
       {state.status === 'loading' && <section className="social-card profile-state-card">
         <p role="status">{t('personalProfile.loading')}</p>
@@ -84,6 +90,8 @@ function PublicProfileView({ userId }: { userId: string }) {
                 {user
                   ? <FriendRequestActions receiverId={profile.id} receiverName={profile.fullName} relationship={profile.relationship} onChange={updateRelationship} onStale={retry} showNoneStatus={false} />
                   : <Link to="/login" state={{ from: `/profile/${profile.id}` }} className="profile-btn">{t('friends.add')}</Link>}
+                {user && <button type="button" className="profile-btn profile-block-btn"
+                  aria-haspopup="dialog" onClick={() => setTarget(profile)}>{t('blocks.add', { ns: 'people' })}</button>}
               </div>}
               {profile.relationship.status === 'self' && (
                 <Link to="/profile" className="profile-btn">{t('publicProfile.back')}</Link>

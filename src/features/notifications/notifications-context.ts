@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react'
 type NotificationsContextValue = {
   unreadCount: number | null
   revision: number
+  blockRevision: number
   invalidate: () => void
 }
 
