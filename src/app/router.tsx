@@ -21,6 +21,9 @@ const FriendsPage = memberPage('FriendsPage')
 const NotificationsPage = memberPage('NotificationsPage')
 const UserSearchPage = memberPage('UserSearchPage')
 const PostDetailPage = memberPage('PostDetailPage')
+const DevUiMockPage = import.meta.env.DEV
+  ? lazy(async () => ({ default: (await import('../dev/ui-mocks/DevUiMockPage')).DevUiMockPage }))
+  : null
 
 function RouteEffects() {
   const { pathname, hash } = useLocation()
@@ -50,6 +53,22 @@ function RouteEffects() {
 }
 
 export function AppRouter() {
+  const { pathname } = useLocation()
+  const { t } = useTranslation('common')
+  if (import.meta.env.DEV && DevUiMockPage && pathname.startsWith('/dev/ui')) {
+    return (
+      <Suspense fallback={<div className="auth-session-checking" role="status">{t('loadingPage')}</div>}>
+        <Routes>
+          <Route path="/dev/ui" element={<DevUiMockPage />} />
+          <Route path="/dev/ui/:section" element={<DevUiMockPage />} />
+        </Routes>
+      </Suspense>
+    )
+  }
+  return <ProductionRouter />
+}
+
+function ProductionRouter() {
   useRestoreSession()
   const { t } = useTranslation('common')
   return (

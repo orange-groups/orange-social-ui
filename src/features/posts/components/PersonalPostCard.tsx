@@ -51,7 +51,16 @@ function PostCardBody({
   const isZoomOpen = !disableZoom && zoomIndex !== null
   const comments = usePostComments(post, isCommentsOpen || (Boolean(user) && isZoomOpen))
 
-  return <article className="feed-card feed-post-card personal-post" id={linkAuthor ? `feed-post-${post.id}` : undefined}>
+  function openZoomFromCard(target: EventTarget | null) {
+    if (disableZoom) return
+    if (window.getSelection()?.toString()) return
+    if (target instanceof Element && target.closest('a, button, input, textarea, select, video, label, dialog, .feed-post-actions, .post-comments-panel, .post-options, .post-media')) return
+    setZoomIndex(0)
+  }
+
+  return <article className="feed-card feed-post-card personal-post" id={linkAuthor ? `feed-post-${post.id}` : undefined}
+    data-zoomable={!disableZoom || undefined}
+    onClick={event => openZoomFromCard(event.target)}>
     <PostHeader
       post={post}
       linkAuthor={linkAuthor}
@@ -67,6 +76,7 @@ function PostCardBody({
         if (disableZoom) return
         if (window.getSelection()?.toString()) return
         if (event.target instanceof Element && event.target.closest('a, button, input, textarea, select, video')) return
+        event.stopPropagation?.()
         setZoomIndex(0)
       }}>{post.content}</p>}
     <PostMedia media={post.media} privacy={post.privacy} onOpenItem={disableZoom ? undefined : setZoomIndex} />

@@ -1,0 +1,139 @@
+.dev-mock-shell {
+  min-height: 100vh;
+  background: var(--color-background, #fdf8f3);
+  color: var(--color-text, #221b16);
+}
+
+.dev-mock-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--color-border, #eadfd4);
+  background: var(--color-surface, #fff);
+}
+
+.dev-mock-title-row,
+.dev-mock-tabs,
+.dev-mock-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dev-mock-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--color-accent-soft, #ffead8);
+  color: var(--color-accent-strong, #b84a00);
+}
+
+.dev-mock-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--color-border, #eadfd4);
+}
+
+.dev-mock-tab.is-active {
+  background: var(--color-accent, #c75300);
+  border-color: transparent;
+  color: #fff;
+}
+
+.dev-mock-btn {
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border, #eadfd4);
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dev-mock-btn:hover {
+  border-color: var(--color-accent, #c75300);
+}
+
+.dev-mock-stage {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.dev-mock-stage.is-mobile {
+  max-width: 422px;
+  margin: 24px auto;
+  padding: 16px;
+  border: 1px dashed var(--color-border, #eadfd4);
+  border-radius: 20px;
+  background: var(--color-background, #fdf8f3);
+}
+
+.dev-mock-stack {
+  display: grid;
+  gap: 24px;
+}
+
+.dev-mock-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-border, #eadfd4);
+  background: var(--color-surface, #fff);
+}
+
+.dev-mock-intro h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.dev-mock-intro p {
+  margin: 0;
+  font-size: 0.88rem;
+  opacity: 0.85;
+  max-width: 500px;
+}
+
+.dev-mock-scenario {
+  display: grid;
+  gap: 8px;
+}
+
+.dev-mock-scenario h3 {
+  margin: 0;
+  font-size: 0.96rem;
+}
+
+.dev-mock-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  opacity: 0.78;
+}
+
+.dev-mock-hidden-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+}

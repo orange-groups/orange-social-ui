@@ -87,23 +87,29 @@ export function usePostComments(post: PersonalPost, isOpen: boolean) {
     setSendStatus('idle')
   }
 
-  async function send() {
-    if (state.status !== 'ready' || !draft.trim() || pending.current) return
+  async function send(replyToId?: string): Promise<boolean> {
+    if (state.status !== 'ready' || !draft.trim() || pending.current) return false
     const request = begin()
     pending.current = true
     setSendStatus('sending')
     try {
       const id = requestId.current ??= newRequestId()
-      const { comment, commentCount } = await createPostComment(post.id, id, draft.trim(), undefined, request.signal)
-      if (!request.isCurrent() || !request.userId) return
+      const { comment, commentCount } = await createPostComment(post.id, id, draft.trim(), replyToId, request.signal)
+      if (!request.isCurrent() || !request.userId) return false
       patchPostSnapshot(post, { commentCount }, request.userId)
       setLocalCount({ source: post, count: commentCount })
-      setState(current => current.status === 'ready'
-        ? { ...current, items: [comment, ...current.items.filter(item => item.id !== comment.id)] }
-        : current)
+      if (replyToId) {
+        setAttempt(current => current + 1)
+      } else {
+        setState(current => current.status === 'ready'
+          ? { ...current, items: [comment, ...current.items.filter(item => item.id !== comment.id)] }
+          : current)
+      }
       changeDraft('')
+      return true
     } catch (error) {
       if (request.isCurrent()) setSendStatus(writeFailure(error))
+      return false
     } finally {
       if (request.isCurrent()) pending.current = false
       request.finish()
