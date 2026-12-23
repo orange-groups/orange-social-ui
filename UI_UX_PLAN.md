@@ -7,15 +7,14 @@ Mục tiêu: mở `/home` là thấy nội dung, có thể mở trò chuyện ng
 | Phần | Thay đổi | Tiêu chí nghiệm thu |
 | --- | --- | --- |
 | Khung ứng dụng | Căn thẳng header, ba cột desktop, thanh điều hướng dưới trên điện thoại; truy cập được đăng xuất. | Một hàng điều hướng, không tràn ngang từ 320px. Chat vẫn mở được khi ẩn cột phải. |
-| Nhắn tin | Danh sách bạn bè có tìm kiếm, cửa sổ nổi, thu nhỏ, đóng, chuyển người, nháp riêng. | Nhập bằng Enter, xuống dòng bằng Shift+Enter. Bản thử có nhãn rõ, không gọi API chat, không lưu bền, không giả lập đã nhận/online. |
+| Nhắn tin | Danh sách có tìm kiếm, cửa sổ nổi ở mép phải, thu nhỏ, đóng, chuyển người, nháp riêng. | Gửi bằng Enter, xuống dòng bằng Shift+Enter, chọn emoji hoặc gửi nhanh 👍. |
 | A · Soạn bài | Một hàng avatar, ô mở trình soạn, nút ảnh; mở hộp thoại để nhập, xem trước và bỏ tệp. | Giữ kiểm tra ảnh/video, trạng thái gửi/lỗi và API đăng bài; hỗ trợ bàn phím. |
-| B · Bài viết | Phân cấp tác giả, thời gian, nội dung, ảnh và tương tác. | Một ảnh chiếm trọn chiều rộng khả dụng; nhiều ảnh cân đối; bình luận và cảm xúc hoạt động như cũ. |
-| C · Tin 24 giờ | Thu gọn hàng tin, đặc biệt khi chưa có tin; giữ tạo/xem và xem thêm. | Không có khoảng trống lớn; có thể cuộn hàng tin trên màn hình nhỏ. |
+| B · Bài viết | Phân cấp tác giả, thời gian, nội dung, ảnh và tương tác. | Khung ảnh rộng tối đa 720px, cao tối đa 560px và 68% chiều cao màn hình. Ảnh đơn giữ nguyên tỉ lệ, album có thể mở từng ảnh. |
 | Danh sách | Đúng tên nguồn bài, trạng thái trống có hướng tiếp theo, điểm dừng khi hết trang. | Bài đầu tiên hoặc thông báo trống xuất hiện ngay khung 390 × 844; không báo hết khi vẫn còn trang. |
 
-Kết quả trên Chrome với dữ liệu thử: không tràn ngang ở 320, 390, 760, 768, 1050, 1051 và 1366px. Khi có tin, bài đầu tiên bắt đầu ở 367px trên khung 390 × 844. Đã kiểm tra VI/EN, sáng/tối, đóng bằng Escape, chuyển người chat, tin dài, nháp, tải thêm, danh sách trống và thử lại khi lỗi. `npm run lint`, `npm run check:locales`, `npm run build` đều đạt.
+Kết quả trên Chrome với dữ liệu thử: không tràn ngang ở 320, 390, 760, 768, 1050, 1051 và 1366px. Bài đầu tiên bắt đầu ở 267px trên khung 390 × 844. Đã kiểm tra VI/EN, sáng/tối, đóng bằng Escape, chuyển người chat, tin dài, nháp, tải thêm, danh sách trống và thử lại khi lỗi. `npm run lint`, `npm run check:locales`, `npm run build` đều đạt.
 
-Khi chưa có liên hệ, chọn “Nhắn thử cho mình” để thử giao diện.
+Khi chưa có liên hệ, mở trang Bạn bè để tìm người và gửi lời mời kết bạn.
 
 ## Đợt 2 · Các màn hình liên quan — đã triển khai local
 
