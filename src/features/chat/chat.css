@@ -315,6 +315,19 @@
 .chat-meta .feed-avatar { width: 15px; height: 15px; font-size: 10px; }
 .chat-meta span[data-read=true] { color: var(--color-action); }
 .chat-meta svg { width: 14px; height: 14px; stroke-width: 2; }
+.chat-history [data-delivery=failed] .chat-meta { flex-wrap: wrap; justify-content: flex-end; }
+.chat-meta [role=alert] { color: var(--color-error); }
+.chat-meta button {
+  min-height: 32px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-action);
+  font-size: 12px;
+  font-weight: 600;
+}
+.chat-meta button:hover { background: var(--color-hover); }
 .chat-thread .chat-jump {
   position: absolute;
   bottom: 12px;
@@ -391,11 +404,8 @@
 }
 .chat-emoji-list button { font-size: 22px; padding: 0; min-height: 40px; background: none; border: 0; border-radius: 10px; }
 .chat-emoji-list button:focus-visible { outline-offset: -2px; }
-.chat-send svg { width: 24px; height: 24px; stroke-width: 2; }
-.chat-send:not([aria-busy=true]) svg { fill: var(--color-brand-tint); }
+.chat-send svg { width: 24px; height: 24px; stroke-width: 2; fill: var(--color-brand-tint); }
 @media (prefers-reduced-motion: no-preference) {
-  .chat-send[aria-busy=true] svg { animation: chat-sending 1s linear infinite; }
-  @keyframes chat-sending { to { transform: rotate(360deg); } }
   .chat-typing i { animation: chat-typing 1s ease-in-out infinite; }
   .chat-typing i:nth-child(2) { animation-delay: .14s; }
   .chat-typing i:last-child { animation-delay: .28s; }

@@ -22,10 +22,11 @@ export function useChatViewport(thread: ReturnType<typeof useChatThread>, accoun
   }
 
   useLayoutEffect(() => {
-    if (!latest || previous.current === latest.id) return
-    if (!previous.current || pinned.current || latest.senderId === accountId) jumpToLatest()
+    if (!latest) return
+    // History can fill in above an already visible outgoing bubble.
+    if (!previous.current || pinned.current || (previous.current !== latest.id && latest.senderId === accountId)) jumpToLatest()
     previous.current = latest.id
-  }, [latest, accountId])
+  }, [latest, thread.items.length, accountId])
 
   useEffect(() => {
     const root = viewport.current
@@ -42,7 +43,7 @@ export function useChatViewport(thread: ReturnType<typeof useChatThread>, accoun
     const root = viewport.current
     if (!root?.clientHeight || document.visibilityState !== 'visible' || !document.hasFocus()) return
     const bounds = root.getBoundingClientRect()
-    const nodes = root.querySelectorAll<HTMLElement>('[data-message]')
+    const nodes = root.querySelectorAll<HTMLElement>('[data-message]:not([data-delivery])')
     for (let index = nodes.length - 1; index >= 0; index--) {
       const node = nodes[index]
       const box = node.getBoundingClientRect()
