@@ -35,13 +35,16 @@ export function ChatMessages({ thread }: { thread: ReturnType<typeof useChatThre
           const own = message.senderId === user?.id
           const grouped = index > 0 && continuesGroup(items[index - 1], message)
           const last = !continuesGroup(message, items[index + 1])
-          const read = peerRead !== undefined && message.sequence <= peerRead
-          const showReceipt = own && index === items.length - 1
+          const delivery = 'delivery' in message ? message.delivery : undefined
+          const failed = delivery !== undefined && delivery !== 'sending'
+          const read = peerRead !== undefined && message.sequence !== undefined && message.sequence <= peerRead
+          const showReceipt = own && (failed || index === items.length - 1)
           return <Fragment key={message.id}>
             {startsTimeBlock(items[index - 1], message) && <li className="chat-day"><time dateTime={message.createdAt}>
               {dates.day(message.createdAt, t('chat.today'), t('chat.yesterday'))} · {dates.time(message.createdAt)}
             </time></li>}
-            <li data-message={message.id} className={own ? 'chat-own' : 'chat-received'} data-grouped={grouped} data-last={last}>
+            <li data-message={message.id} data-delivery={failed ? 'failed' : delivery}
+              className={own ? 'chat-own' : 'chat-received'} data-grouped={grouped} data-last={last}>
               {!own && last && peer && <MemberAvatar user={peer} />}
               <p dir="auto" data-like={message.content === '👍'} title={new Date(message.createdAt).toLocaleString(i18n.language)}>
                 <span className="sr-only">{own ? t('chat.you') : peer?.fullName ?? t('chat.unavailable')}: </span>
@@ -49,12 +52,18 @@ export function ChatMessages({ thread }: { thread: ReturnType<typeof useChatThre
               </p>
               <small className={showReceipt ? 'chat-meta' : 'sr-only'}>
                 <time dateTime={message.createdAt}>{dates.time(message.createdAt)}</time>
-                {own && <span data-read={read}>
+                {failed ? <>
+                  <span role="alert">{t('chat.sendError')}</span>
+                  {thread.canSend && <button type="button" onClick={() => void thread.send(message.content, message.id)}>
+                    {t('chat.retrySend')}
+                  </button>}
+                  <button type="button" onClick={() => thread.dismiss(message.id)}>{t('chat.discard')}</button>
+                </> : delivery === 'sending' ? <span role="status">{t('chat.sending')}</span> : own && <span data-read={read}>
                   {showReceipt && (read && peer ? <MemberAvatar user={peer} /> : <FeedIcon name="check" />)}
                   {t(read ? 'chat.read' : 'chat.sent')}
                 </span>}
               </small>
-              <span className="chat-message-end" aria-hidden="true" />
+              {!delivery && <span className="chat-message-end" aria-hidden="true" />}
             </li>
           </Fragment>
         })}
