@@ -61,7 +61,9 @@ function FeedPanel({ mode, hidden, feed }: {
     </div>}
     {mode === 'recommended' && hiddenPosts.map(post => <p role="status" key={post.id}>{t('recommended.hidden', { ns: 'social' })} <button className="feature-control" type="button" disabled={!!pending} onClick={() => void hide(post, false)}>{t('recommended.undo', { ns: 'social' })}</button></p>)}
     {error && <p role="alert">{t('recommended.hideError', { ns: 'social' })}</p>}
-    {feed.items.map(post => <div key={post.id}><PersonalPostCard post={post} linkAuthor />{mode === 'recommended' && <button className="feature-control" type="button" disabled={!!pending} onClick={() => void hide(post, true)}>{t('recommended.hide', { ns: 'social' })}</button>}</div>)}
+    {feed.items.map(post => <PersonalPostCard key={post.id} post={post} linkAuthor
+      onHideRecommendation={mode === 'recommended' ? () => void hide(post, true) : undefined}
+      isHidingRecommendation={Boolean(pending)} />)}
     {feed.more === 'expired' && <p role="alert">{t('recommended.expired', { ns: 'social' })} <button className="feature-control" type="button" onClick={feed.refresh}>{t('friendFeed.refresh')}</button></p>}
     {!hidden && feed.cursor && feed.more !== 'expired' &&
       <FeedPagination cursor={feed.cursor} status={feed.more} loadMore={feed.loadMore} />}
