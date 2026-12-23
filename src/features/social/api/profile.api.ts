@@ -1,8 +1,8 @@
 import { apiRequest } from '../../../lib/api-client'
-import type { FriendRelationship } from '../../friends'
+import type { FollowSummary, FriendRelationship } from '../../friends'
 import { uploadAsset } from '../../media/media.api'
 
-export type PublicProfile = {
+export type PublicProfile = FollowSummary & {
   id: string
   username: string
   fullName: string

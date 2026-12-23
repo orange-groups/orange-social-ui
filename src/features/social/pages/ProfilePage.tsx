@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import { usePageTitle } from '../../../hooks/usePageTitle'
 import { FeedIcon } from '../../feed/components/FeedIcon'
+import { useHomeFeed } from '../../feed/home-feed-context'
 import { OwnPostsSection } from '../../posts'
 import { ChangePasswordCard } from '../components/ChangePasswordCard'
 import { PersonalProfileForm } from '../components/PersonalProfileForm'
@@ -15,6 +16,7 @@ import '../profile.css'
 
 export function ProfilePage() {
   const { t } = useTranslation('social')
+  const { primary } = useHomeFeed()
   usePageTitle(t('profile.title'))
   const {
     state: personalProfile, retry: retryPersonalProfile, save: savePersonalProfile,
@@ -72,6 +74,12 @@ export function ProfilePage() {
           </div>
 
           {profile?.bio && <p className="profile-bio">{profile.bio}</p>}
+          {profile && <ul className="profile-meta">
+            <li>{t('follow.followers', { count: profile.followerCount })}</li>
+            <li><Link className="social-text-link" to="/friends?view=following">
+              {t('follow.following', { count: profile.followingCount })}
+            </Link></li>
+          </ul>}
 
           <div className="profile-actions">
             <button type="button" className="feed-primary" aria-haspopup="dialog" disabled={!profile}
@@ -110,7 +118,7 @@ export function ProfilePage() {
         </div>
       </section>
 
-      {user && <OwnPostsSection key={user.id} />}
+      {user && <OwnPostsSection key={user.id} onPublish={primary.addPublished} />}
     </div>
 
     {dialog === 'edit' && profile && <PersonalProfileForm profile={profile} onCancel={() => setDialog(undefined)}

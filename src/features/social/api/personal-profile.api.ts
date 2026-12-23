@@ -1,6 +1,7 @@
 import { apiRequest } from '../../../lib/api-client'
+import type { FollowSummary } from '../../friends'
 
-export type PersonalProfile = {
+export type PersonalProfile = FollowSummary & {
   id: string
   username: string
   fullName: string
