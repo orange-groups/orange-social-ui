@@ -29,7 +29,7 @@ test('forged destinations and resource type mismatch never receive a file', asyn
 })
 test('lost provider ack and overwrite rejection use authoritative completion', async () => {
   for (const fetch of [async () => { throw Error('lost ack') }, async () => new Response('{}', { status: 409 })]) {
-    const env = setup({ fetch }); assert.equal(await env.uploadAsset(selected(), 'story', 'request', new AbortController().signal), asset); assert.equal(env.requests.length, 2)
+    const env = setup({ fetch }); assert.equal(await env.uploadAsset(selected(), 'post', 'request', new AbortController().signal), asset); assert.equal(env.requests.length, 2)
   }
 })
 test('completion retry skips acknowledged upload and completed prepare skips provider', async () => {

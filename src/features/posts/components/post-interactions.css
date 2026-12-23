@@ -28,36 +28,6 @@
   white-space: pre-wrap;
 }
 
-.personal-post .feed-media-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  margin: 12px 0 0;
-}
-.personal-post .feed-media-grid > * {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  height: auto;
-  max-height: none;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 0;
-  background: var(--color-background);
-}
-.personal-post .feed-media-grid video { object-fit: contain; outline-offset: -3px; }
-
-/* Give odd sets a wide lead tile, keeping a lone attachment at its natural ratio. */
-.personal-post .feed-media-grid > :first-child:nth-last-child(2n + 3) {
-  grid-column: 1 / -1;
-  aspect-ratio: 2 / 1;
-}
-.personal-post .feed-media-grid > :only-child {
-  grid-column: 1 / -1;
-  aspect-ratio: auto 16 / 9;
-  object-fit: contain;
-}
-
 .personal-post .feed-post-stats {
   flex-wrap: wrap;
   gap: 4px 12px;
@@ -175,5 +145,5 @@
 .attachment-editor { padding:12px 0; }
 .attachment-editor ol { padding-left:20px; }
 .attachment-editor li { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; overflow-wrap:anywhere; }
-.attachment-editor img,.attachment-editor video { width:72px; height:72px; object-fit:cover; border-radius:8px; }
+.attachment-editor img,.attachment-editor video { width:72px; height:72px; object-fit:contain; background:var(--color-background); border-radius:8px; }
 .attachment-editor button { min-width:44px; min-height:44px; }

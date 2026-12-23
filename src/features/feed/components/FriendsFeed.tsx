@@ -5,32 +5,33 @@ import { useAccountRequest } from '../../../hooks/useAccountRequest'
 import { PersonalPostCard, PersonalPostComposer } from '../../posts'
 import type { PersonalPost } from '../../posts'
 import { hideRecommendation } from '../api/feed.api'
-import { useFeedPage } from '../hooks/useFeedPage'
+import { useHomeFeed } from '../home-feed-context'
+import type { useFeedPage, FeedMode } from '../hooks/useFeedPage'
 import { FeedPagination } from './FeedPagination'
 
 export function FriendsFeed() {
   const { t } = useTranslation('social')
-  const [mode, setMode] = useState<'friends' | 'recommended'>('recommended')
-  const recommended = useFeedPage('recommended')
-  const friends = useFeedPage('friends', mode === 'friends')
-  const scroll = useRef({ friends: 0, recommended: 0 })
-  return <section aria-label={t('recommended.title')}>
+  const { mode, setMode, primary: recommended, friends, following, resetRecommendedPosition } = useHomeFeed()
+  const feeds = { friends, recommended, following }
+  const [visited, setVisited] = useState<FeedMode[]>([mode])
+  function select(next: FeedMode) {
+    if (!visited.includes(next)) setVisited([...visited, next])
+    setMode(next)
+  }
+  return <section className="home-feed" aria-label={t('recommended.title')}>
     <PersonalPostComposer showProfileLink onPublish={post => {
       recommended.addPublished(post)
-      setMode('recommended')
+      resetRecommendedPosition()
+      select('recommended')
     }} />
     <div className="post-interaction-actions feed-modes" role="group" aria-label={t('recommended.mode')}>
-      {(['friends', 'recommended'] as const).map(value => <button className="feature-control" type="button" aria-pressed={mode === value} key={value} onClick={() => {
-        scroll.current[mode] = window.scrollY; setMode(value)
-        requestAnimationFrame(() => window.scrollTo({ top: scroll.current[value], behavior: 'instant' }))
-      }}>{t(`recommended.${value}`)}</button>)}
+      {(['friends', 'recommended', 'following'] as const).map(value => <button className="feature-control" type="button" aria-pressed={mode === value} key={value} onClick={() => select(value)}>{t(`recommended.${value}`)}</button>)}
     </div>
-    <FeedPanel mode="friends" feed={friends} hidden={mode !== 'friends'} />
-    <FeedPanel mode="recommended" feed={recommended} hidden={mode !== 'recommended'} />
+    {visited.map(value => <FeedPanel key={value} mode={value} feed={feeds[value]} hidden={mode !== value} />)}
   </section>
 }
 function FeedPanel({ mode, hidden, feed }: {
-  mode: 'friends' | 'recommended'
+  mode: FeedMode
   hidden: boolean
   feed: ReturnType<typeof useFeedPage>
 }) {
@@ -48,13 +49,15 @@ function FeedPanel({ mode, hidden, feed }: {
     } catch { if (request.isCurrent()) setError(true) }
     finally { if (request.isCurrent()) { lock.current = false; setPending(undefined) }; request.finish() }
   }
-  return <div hidden={hidden}>
+  return <div data-feed-panel={mode} hidden={hidden}>
     <div className="feed-section-title feed-list-title"><h2>{t(`recommended.${mode}`, { ns: 'social' })}</h2><button type="button" className="feature-control feed-primary" disabled={feed.isLoading} onClick={feed.refresh}>{t('friendFeed.refresh')}</button></div>
-    {feed.newPosts && <button className="feature-control" type="button" onClick={feed.refresh}>{t('recommended.newPosts', { ns: 'social' })}</button>}
     {feed.feedMode === 'fallback' && <p role="status">{t('recommended.fallback', { ns: 'social' })}</p>}
     {feed.isLoading && <p className="feed-card feed-empty" role="status">{t('friendFeed.loading')}</p>}
     {feed.hasError && <p className="feed-card feed-empty" role="alert">{t('friendFeed.error')}</p>}
-    {!feed.isLoading && !feed.hasError && !feed.items.length && <div className="feed-card feed-empty"><p>{t('recommended.empty', { ns: 'social' })}</p><Link to="/search">{t('manageFriends')}</Link></div>}
+    {!feed.isLoading && !feed.hasError && !feed.items.length && <div className="feed-card feed-empty">
+      <p>{t(mode === 'following' ? 'follow.emptyFeed' : 'recommended.empty', { ns: 'social' })}</p>
+      <Link to="/search">{mode === 'following' ? t('follow.find', { ns: 'social' }) : t('manageFriends')}</Link>
+    </div>}
     {mode === 'recommended' && hiddenPosts.map(post => <p role="status" key={post.id}>{t('recommended.hidden', { ns: 'social' })} <button className="feature-control" type="button" disabled={!!pending} onClick={() => void hide(post, false)}>{t('recommended.undo', { ns: 'social' })}</button></p>)}
     {error && <p role="alert">{t('recommended.hideError', { ns: 'social' })}</p>}
     {feed.items.map(post => <div key={post.id}><PersonalPostCard post={post} linkAuthor />{mode === 'recommended' && <button className="feature-control" type="button" disabled={!!pending} onClick={() => void hide(post, true)}>{t('recommended.hide', { ns: 'social' })}</button>}</div>)}

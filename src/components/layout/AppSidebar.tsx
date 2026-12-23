@@ -23,7 +23,7 @@ export function AppSidebar() {
       <div><strong>{user.fullName}</strong><small>@{user.username}</small></div>
     </Link>
     <nav className="feed-nav" aria-label={t('navigation')}>
-      {links.map(link => <NavLink key={link.to} to={link.to} className={({ isActive }) => isActive ? 'active' : undefined}>
+      {links.map(link => <NavLink key={link.to} to={link.to} title={t(link.key)} className={({ isActive }) => isActive ? 'active' : undefined}>
         <FeedIcon name={link.icon} /><span>{t(link.key)}</span>
       </NavLink>)}
     </nav>

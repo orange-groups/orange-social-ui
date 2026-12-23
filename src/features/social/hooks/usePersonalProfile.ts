@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../lib/api-client'
 import { updateSessionFullName, useSession } from '../../auth'
+import { useRelationshipRevision } from '../../friends'
 import { getPersonalProfile, updatePersonalProfile } from '../api/personal-profile.api'
 import type { PersonalProfile, PersonalProfilePatch } from '../api/personal-profile.api'
 import { useAccountRequest } from '../../../hooks/useAccountRequest'
@@ -17,6 +18,7 @@ export type PersonalProfileState =
 
 export function usePersonalProfile() {
   const { user } = useSession()
+  const followRevision = useRelationshipRevision('following')
   const begin = useAccountRequest()
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<PersonalProfileState>({ status: 'loading' })
@@ -31,7 +33,7 @@ export function usePersonalProfile() {
       () => { if (!controller.signal.aborted) setState({ status: 'error' }) },
     )
     return () => controller.abort()
-  }, [attempt, user?.id])
+  }, [attempt, user?.id, followRevision])
 
   function retry() {
     setState({ status: 'loading' })

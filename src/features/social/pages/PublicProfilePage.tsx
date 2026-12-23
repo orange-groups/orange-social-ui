@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { usePageTitle } from '../../../hooks/usePageTitle'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import { useSession } from '../../auth'
-import { FriendRequestActions } from '../../friends'
+import { FollowButton, FriendRequestActions } from '../../friends'
 import { PublicPostsSection } from '../../posts'
 import { ProfileShareLink } from '../components/ProfileShareLink'
 import { SocialLayout } from '../components/SocialLayout'
@@ -34,7 +34,7 @@ function ProfileNotFound() {
 function PublicProfileView({ userId }: { userId: string }) {
   const { t, i18n } = useTranslation('social')
   const { user } = useSession()
-  const { state, retry, updateRelationship } = usePublicProfile(userId)
+  const { state, retry, updateRelationship, updateFollow } = usePublicProfile(userId)
   const profile = state.status === 'loaded' ? state.profile : null
   const title = profile?.fullName ?? t('publicProfile.title')
   usePageTitle(title)
@@ -67,6 +67,8 @@ function PublicProfileView({ userId }: { userId: string }) {
 
             <ul className="profile-meta">
               <li>{t('publicProfile.friendCount', { count: profile.friendCount })}</li>
+              <li aria-live="polite">{t('follow.followers', { count: profile.followerCount })}</li>
+              <li>{t('follow.following', { count: profile.followingCount })}</li>
               <li>{t('publicProfile.joined', {
                 date: new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric' }).format(new Date(profile.createdAt)),
               })}</li>
@@ -74,9 +76,13 @@ function PublicProfileView({ userId }: { userId: string }) {
 
             <div className="profile-actions">
               {profile.relationship.status !== 'self' && <div className="profile-relationship-actions">
+                {user
+                  ? <FollowButton key={user.id} userId={profile.id} name={profile.fullName}
+                    isFollowing={profile.isFollowing} onChange={updateFollow} />
+                  : <Link to="/login" state={{ from: `/profile/${profile.id}` }} className="feed-primary">{t('follow.add')}</Link>}
                 {profile.relationship.status !== 'friends' && <Link to={`/chat?with=${encodeURIComponent(profile.id)}`} className="profile-btn">{t('chat.open')}</Link>}
                 {user
-                  ? <FriendRequestActions receiverId={profile.id} receiverName={profile.fullName} relationship={profile.relationship} onChange={updateRelationship} onStale={retry} />
+                  ? <FriendRequestActions receiverId={profile.id} receiverName={profile.fullName} relationship={profile.relationship} onChange={updateRelationship} onStale={retry} showNoneStatus={false} />
                   : <Link to="/login" state={{ from: `/profile/${profile.id}` }} className="profile-btn">{t('friends.add')}</Link>}
               </div>}
               {profile.relationship.status === 'self' && (

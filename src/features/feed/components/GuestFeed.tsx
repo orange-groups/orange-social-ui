@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next'
-import { usePagedResource } from '../../../hooks/usePagedResource'
-import { getPublicPosts, PersonalPostCard } from '../../posts'
+import { PersonalPostCard } from '../../posts'
+import { useHomeFeed } from '../home-feed-context'
 import { FeedPagination } from './FeedPagination'
 
 export function GuestFeed() {
   const { t } = useTranslation(['home', 'social'])
-  const feed = usePagedResource('public', getPublicPosts)
-  return <>
+  const { primary: feed } = useHomeFeed()
+  return <div data-feed-panel="public">
     <div className="feed-heading feed-section-title">
       <h1>{t('publicPosts.title', { ns: 'social' })}</h1>
       <button type="button" className="feature-control" disabled={feed.isLoading} onClick={feed.refresh}>
@@ -18,6 +18,6 @@ export function GuestFeed() {
     {!feed.isLoading && !feed.hasError && !feed.items.length &&
       <p className="feed-card feed-empty">{t('publicPosts.empty', { ns: 'social' })}</p>}
     {feed.items.map(post => <PersonalPostCard key={post.id} post={post} linkAuthor />)}
-    {feed.cursor && <FeedPagination cursor={feed.cursor} status={feed.more} loadMore={feed.loadMore} />}
-  </>
+    {feed.cursor && feed.more !== 'expired' && <FeedPagination cursor={feed.cursor} status={feed.more} loadMore={feed.loadMore} />}
+  </div>
 }

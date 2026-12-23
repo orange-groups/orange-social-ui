@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAccountRequest } from '../../hooks/useAccountRequest'
 import { usePrivateDraft } from '../../hooks/usePrivateDraft'
+import { writeFailure, type WriteFailure } from '../../lib/api-client'
 import { useRelationshipRevision } from '../friends'
 import { messages, openChat, readMessages, sendMessage } from './chat.api'
 import type { Conversation, Message } from './chat.api'
@@ -14,14 +15,14 @@ export function useChatThread(peerId?: string, initial?: Conversation, onSummary
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading'), [more, setMore] = useState<'idle' | 'loading' | 'error'>('idle')
   const [cursor, setCursor] = useState<string | null>(null), [attempt, setAttempt] = useState(0)
   const [draft, setDraft] = usePrivateDraft(`chat:${peerId ?? initial?.peer?.id ?? initial?.id}`, '')
-  const [sendStatus, setSendStatus] = useState<'idle' | 'sending' | 'error' | 'blocked'>('idle')
+  const [sendStatus, setSendStatus] = useState<'idle' | 'sending' | WriteFailure>('idle')
   const pending = useRef(false), history = useRef<Message[]>([])
   // Only history responses confirm that all messages through this ID were fetched.
   const syncedThrough = useRef<string | undefined>(undefined)
   const [unseen, setUnseen] = useState<Message[]>([])
   const summary = useRef(onSummary)
   useEffect(() => { summary.current = onSummary })
-  const retry = useRef<{ content: string; id: string } | null>(null), read = useRef<string | null>(null)
+  const retry = useRef<{ content: string; id: string } | null>(null), readThrough = useRef(0)
   const [online, setOnline] = useState(false), [typing, setTyping] = useState(false)
   const live = useRef(realtime)
   useEffect(() => { live.current = realtime })
@@ -51,7 +52,10 @@ export function useChatThread(peerId?: string, initial?: Conversation, onSummary
           if (!request.isCurrent()) return
           if (latest) { const known = new Set(history.current.map(item => item.id)); const incoming = received.filter(item => !known.has(item.id) && item.senderId !== request.userId); if (incoming.length) setUnseen(previous => merge(previous, incoming)) }
           syncedThrough.current = received.at(-1)?.id ?? latest
-          history.current = merge(history.current, received); setItems(history.current)
+          if (received.length) {
+            history.current = merge(history.current, received)
+            setItems(history.current)
+          }
           if (!latest) setCursor(next.nextCursor)
         }
         setStatus('ready')
@@ -62,7 +66,7 @@ export function useChatThread(peerId?: string, initial?: Conversation, onSummary
     return () => request.cancel()
   // Thread is remounted for each target; changes below only reconcile server state.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetPeer, initial?.id, realtime.revision, relationship, attempt])
+  }, [targetPeer, realtime.revision, relationship, attempt])
   useEffect(() => {
     if (!actualPeer || !canSend) return
     let active = true
@@ -86,26 +90,47 @@ export function useChatThread(peerId?: string, initial?: Conversation, onSummary
     try { const page = await messages(conversation.id, request.signal, { cursor }); if (!request.isCurrent()) return; history.current = merge(history.current, page.items); setItems(history.current); setCursor(page.nextCursor); setMore('idle') }
     catch { if (request.isCurrent()) setMore('error') } finally { request.finish() }
   }
-  async function send() {
-    if (!actualPeer || !canSend || loadedRelationship !== relationship || pending.current || !draft.trim() || draft.trim().length > 5000) return
-    const content = draft.trim()
+  async function send(value = draft) {
+    const content = value.trim()
+    if (!actualPeer || !canSend || loadedRelationship !== relationship || pending.current || !content || content.length > 5000) return
     if (retry.current?.content !== content) retry.current = { content, id: crypto.randomUUID() }
     const request = begin(); pending.current = true; setSendStatus('sending')
     try {
       const message = await sendMessage(actualPeer, retry.current.id, content, request.signal)
       if (!request.isCurrent()) return
       history.current = merge(history.current, [message]); setItems(history.current); setDraft(''); retry.current = null; setSendStatus('idle'); live.current.emitTyping(actualPeer, false); live.current.changed()
-    } catch { if (request.isCurrent()) { setSendStatus('error'); setAttempt(value => value + 1) } }
+    } catch (error) {
+      if (request.isCurrent()) {
+        setDraft(value)
+        const failure = writeFailure(error)
+        setSendStatus(failure)
+        if (failure === 'error') setAttempt(count => count + 1)
+      }
+    }
     finally { if (request.isCurrent()) pending.current = false; request.finish() }
   }
   async function markRead(messageId: string) {
     const message = history.current.find(item => item.id === messageId)
-    if (message) setUnseen(previous => previous.filter(item => item.sequence > message.sequence))
-    if (!conversation || read.current === messageId || document.visibilityState !== 'visible') return
-    const request = begin(); read.current = messageId
+    if (!message || !conversation || document.visibilityState !== 'visible') return
+    setUnseen(previous => previous.some(item => item.sequence <= message.sequence)
+      ? previous.filter(item => item.sequence > message.sequence) : previous)
+    const acknowledged = history.current.find(item => item.id === conversation.lastReadMessageId)?.sequence ?? 0
+    if (message.sequence <= Math.max(readThrough.current, acknowledged)) return
+    const request = begin()
+    readThrough.current = message.sequence
     try { await readMessages(conversation.id, messageId, request.signal); if (request.isCurrent()) live.current.changed() }
-    catch { if (request.isCurrent()) read.current = null } finally { request.finish() }
+    catch { if (request.isCurrent() && readThrough.current === message.sequence) readThrough.current = acknowledged } finally { request.finish() }
   }
-  function type(value: string) { setDraft(value); if (actualPeer && canSend) live.current.emitTyping(actualPeer, !!value.trim()) }
-  return { conversation, canSend: canSend && loadedRelationship === relationship, items, newCount: unseen.length, cursor, status, more, draft, sendStatus, online: canSend && realtime.connected && online, typing: canSend && realtime.connected && realtime.typing?.userId === actualPeer && realtime.typing?.isTyping && typing, type, send, loadMore, markRead, retry: () => setAttempt(value => value + 1) }
+  const canSubmit = canSend && loadedRelationship === relationship
+  function type(value: string) {
+    setDraft(value)
+    if ((sendStatus === 'error' || typeof sendStatus === 'object') && value.trim() !== retry.current?.content) setSendStatus('idle')
+    if (actualPeer && canSubmit) live.current.emitTyping(actualPeer, !!value.trim())
+  }
+  return {
+    conversation, canSend: canSubmit, canCompose: canSend, items, newCount: unseen.length, cursor,
+    status, more, draft, sendStatus, online: canSend && realtime.connected && online,
+    typing: canSend && realtime.connected && realtime.typing?.userId === actualPeer && realtime.typing?.isTyping && typing,
+    type, send, loadMore, markRead, retry: () => setAttempt(value => value + 1),
+  }
 }

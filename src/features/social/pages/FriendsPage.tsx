@@ -1,14 +1,18 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import { usePageTitle } from '../../../hooks/usePageTitle'
-import { FriendsListSection } from '../../friends'
+import { FollowingListSection, FriendsListSection } from '../../friends'
 
-type FriendsView = 'all' | 'requests' | 'friends'
+type FriendsView = 'all' | 'requests' | 'friends' | 'following'
 
 export function FriendsPage() {
   const { t } = useTranslation(['social', 'people'])
   const [friendsRevision, setFriendsRevision] = useState(0)
-  const [view, setView] = useState<FriendsView>('all')
+  const [params, setParams] = useSearchParams()
+  const filter = params.get('view')
+  const view = filter === 'friends' || filter === 'requests' || filter === 'following' ? filter : 'all'
+  const setView = (next: FriendsView) => setParams(next === 'all' ? {} : { view: next }, { replace: true })
   usePageTitle(t('friends.title', { ns: 'social' }))
 
   const showRequests = view === 'all' || view === 'requests'
@@ -28,6 +32,9 @@ export function FriendsPage() {
         <button type="button" className="people-filter-btn" aria-pressed={view === 'friends'} onClick={() => setView('friends')}>
           {t('friends.friendsGroup', { ns: 'people' })}
         </button>
+        <button type="button" className="people-filter-btn" aria-pressed={view === 'following'} onClick={() => setView('following')}>
+          {t('recommended.following')}
+        </button>
       </div>
     </header>
 
@@ -37,5 +44,6 @@ export function FriendsPage() {
     </div>}
 
     {showFriends && <FriendsListSection kind="friends" key={friendsRevision} />}
+    {view === 'following' && <FollowingListSection />}
   </div>
 }

@@ -1,5 +1,6 @@
 import { useAccountRequest } from '../../../hooks/useAccountRequest'
 import { usePrivateDraft } from '../../../hooks/usePrivateDraft'
+import { writeFailure, type WriteFailure } from '../../../lib/api-client'
 import { patchPostSnapshot } from '../post-state'
 import { useEffect, useRef, useState } from 'react'
 import { createPostComment, getPostComments } from '../api/post-comments.api'
@@ -22,7 +23,7 @@ export function usePostComments(post: PersonalPost, isOpen: boolean) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [draft, setDraft] = usePrivateDraft(`comment:${post.id}`, '')
-  const [sendStatus, setSendStatus] = useState<'idle' | 'sending' | 'error'>('idle')
+  const [sendStatus, setSendStatus] = useState<'idle' | 'sending' | WriteFailure>('idle')
   const [moreStatus, setMoreStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [localCount, setLocalCount] = useState<{ source: PersonalPost; count: number }>()
   const controllerRef = useRef<AbortController | null>(null)
@@ -93,8 +94,8 @@ export function usePostComments(post: PersonalPost, isOpen: boolean) {
         ? { ...current, items: [comment, ...current.items.filter(item => item.id !== comment.id)] }
         : current)
       changeDraft('')
-    } catch {
-      if (request.isCurrent()) setSendStatus('error')
+    } catch (error) {
+      if (request.isCurrent()) setSendStatus(writeFailure(error))
     } finally {
       if (request.isCurrent()) pending.current = false
       request.finish()

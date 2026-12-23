@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { useAccountRequest } from '../../../hooks/useAccountRequest'
 import { usePagedResource } from '../../../hooks/usePagedResource'
 import { usePrivateDraft } from '../../../hooks/usePrivateDraft'
-import { ApiError } from '../../../lib/api-client'
+import { ApiError, writeFailure, type WriteFailure } from '../../../lib/api-client'
+import { RateLimitNotice } from '../../../components/common/RateLimitNotice'
 import { createPostComment, deletePostComment, getPostComments, updatePostComment } from '../api/post-comments.api'
 import type { PostComment } from '../api/post-comments.api'
 import type { PersonalPost } from '../api/posts.api'
@@ -78,7 +79,7 @@ function CommentRow({ post, comment, rootDeleted, onReply, onRefresh }: { post: 
 function ReplyComposer({ post, target, onCancel, onSent }: { post: PersonalPost; target: PostComment; onCancel: () => void; onSent: () => void }) {
   const { t } = useTranslation('social')
   const [draft, setDraft] = usePrivateDraft(`reply:${post.id}:${target.id}`, '')
-  const [status, setStatus] = useState<'idle' | 'sending' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'sending' | WriteFailure>('idle')
   const pending = useRef(false), requestId = useRef<string | null>(null), begin = useAccountRequest()
   async function send() {
     if (pending.current || !draft.trim()) return
@@ -87,7 +88,7 @@ function ReplyComposer({ post, target, onCancel, onSent }: { post: PersonalPost;
       const result = await createPostComment(post.id, requestId.current ??= crypto.randomUUID(), draft.trim(), target.id, request.signal)
       if (!request.isCurrent() || !request.userId) return
       patchPostSnapshot(post, { commentCount: result.commentCount }, request.userId); setDraft(''); requestId.current = null; onSent()
-    } catch { if (request.isCurrent()) setStatus('error') }
+    } catch (error) { if (request.isCurrent()) setStatus(writeFailure(error)) }
     finally { if (request.isCurrent()) pending.current = false; request.finish() }
   }
   return <form className="reply-composer" onSubmit={event => { event.preventDefault(); void send() }}>
@@ -95,5 +96,6 @@ function ReplyComposer({ post, target, onCancel, onSent }: { post: PersonalPost;
     <button type="submit" className="feed-primary" disabled={!draft.trim() || status === 'sending'}>{t('postComments.send')}</button>
     <button type="button" disabled={status === 'sending'} onClick={onCancel}>{t('postManage.cancel')}</button>
     {status === 'error' && <p role="alert">{t('threads.error')}</p>}
+    {typeof status === 'object' && <RateLimitNotice {...status} />}
   </form>
 }

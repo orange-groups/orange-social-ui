@@ -26,10 +26,16 @@ function RouteEffects() {
   const { pathname, hash } = useLocation()
   const previousPath = useRef(pathname)
   useEffect(() => {
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => { window.history.scrollRestoration = previous }
+  }, [])
+  useEffect(() => {
     const frame = requestAnimationFrame(() => {
       if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
       else {
-        window.scrollTo({ top: 0, behavior: 'instant' })
+        // Home restores the active feed's position before the first paint.
+        if (pathname !== '/home' && pathname !== '/home/') window.scrollTo({ top: 0, behavior: 'instant' })
         if (previousPath.current !== pathname) {
           const heading = document.querySelector('h1')
           heading?.setAttribute('tabindex', '-1')

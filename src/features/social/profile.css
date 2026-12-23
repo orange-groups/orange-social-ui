@@ -429,7 +429,8 @@ body:has(.profile-dialog[open]) {
 
 @media (max-width: 640px) {
   .profile-actions { gap: 6px; }
-  .profile-actions .profile-btn, .profile-actions .feed-primary { padding-inline: 10px; font-size: 13px; }
+  .profile-relationship-actions, .profile-relationship-actions .friend-request-actions { display: contents; }
+  .profile-actions .profile-btn, .profile-actions .feed-primary, .profile-actions .people-secondary-btn { padding-inline: 10px; font-size: 13px; }
   .profile-share-btn { position: relative; min-width: 44px; }
   .profile-share-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .profile-form input, .profile-form textarea { font-size: 16px; }

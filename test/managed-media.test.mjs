@@ -38,6 +38,7 @@ test('partial retry reuses completed assets and request ids without duplicate up
   const result = await env.media.upload(new AbortController().signal)
   assert.equal(result.assetIds.length, 2)
   assert.deepEqual(calls.map(c => c.name), ['first', 'second', 'second'])
+  assert.ok(calls.every(call => call.purpose === 'post'))
   assert.equal(calls[1].requestId, calls[2].requestId)
   await env.media.upload(new AbortController().signal); assert.equal(calls.length, 3); env.driver.close()
 })

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSession } from '../../auth'
-import { useRelationshipRevision } from '../../friends'
+import { useRelationshipRevision, type FollowSummary } from '../../friends'
 import { ApiError } from '../../../lib/api-client'
 import { getPublicProfile } from '../api/profile.api'
 import type { PublicProfile } from '../api/profile.api'
@@ -39,5 +39,10 @@ export function usePublicProfile(userId: string) {
     setAttempt(current => current + 1)
   }
 
-  return { state: loadedKey === requestKey ? state : { status: 'loading' } as const, retry, updateRelationship: retry }
+  function updateFollow(summary: FollowSummary) {
+    setState(current => current.status === 'loaded'
+      ? { status: 'loaded', profile: { ...current.profile, ...summary } } : current)
+  }
+
+  return { state: loadedKey === requestKey ? state : { status: 'loading' } as const, retry, updateRelationship: retry, updateFollow }
 }

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { invalidateRelationships } from '../relationship-store'
 import { clearRelationshipFeedback, reportRelationshipConflict } from '../relationship-feedback'
-import { ApiError } from '../../../lib/api-client'
+import { ApiError, writeFailure, type WriteFailure } from '../../../lib/api-client'
 import { acceptFriendRequest, cancelFriendRequest, rejectFriendRequest, removeFriend, sendFriendRequest } from '../api/friend-requests.api'
 import type { FriendRelationship } from '../api/friend-requests.api'
 
@@ -12,7 +12,7 @@ export function useFriendRequest({ receiverId, relationship, onChange, onStale }
   onStale: () => void
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [hasError, setHasError] = useState(false)
+  const [failure, setFailure] = useState<WriteFailure>()
   const isPending = useRef(false)
   const canSend = relationship.status === 'none'
   const requestId = relationship.requestId
@@ -26,7 +26,7 @@ export function useFriendRequest({ receiverId, relationship, onChange, onStale }
     if (action === 'reject' && !canAccept) return
     isPending.current = true
     setIsSubmitting(true)
-    setHasError(false)
+    setFailure(undefined)
     clearRelationshipFeedback()
     try {
       if (canRemove) {
@@ -47,16 +47,16 @@ export function useFriendRequest({ receiverId, relationship, onChange, onStale }
       }
       invalidateRelationships()
     } catch (error) {
-      if (error instanceof ApiError && [404, 409, 429].includes(error.status)) {
+      if (error instanceof ApiError && [404, 409].includes(error.status)) {
         reportRelationshipConflict(error)
         invalidateRelationships()
         onStale()
-      } else setHasError(true)
+      } else setFailure(writeFailure(error))
     } finally {
       isPending.current = false
       setIsSubmitting(false)
     }
   }
 
-  return { canSend, canAccept, canCancel, canRemove, isSubmitting, hasError, submit }
+  return { canSend, canAccept, canCancel, canRemove, isSubmitting, failure, submit }
 }

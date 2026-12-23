@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { RateLimitNotice } from '../../../components/common/RateLimitNotice'
 import { FeedIcon } from '../../feed/components/FeedIcon'
 import type { FriendRelationship } from '../api/friend-requests.api'
 import { useFriendRequest } from '../hooks/useFriendRequest'
@@ -14,7 +15,7 @@ export function FriendRequestActions(props: {
   showNoneStatus?: boolean
 }) {
   const { t } = useTranslation(['social', 'people', 'home'])
-  const { canSend, canAccept, canCancel, canRemove, isSubmitting, hasError, submit } = useFriendRequest(props)
+  const { canSend, canAccept, canCancel, canRemove, isSubmitting, failure, submit } = useFriendRequest(props)
   const { status } = props.relationship
   if (status === 'self') return null
 
@@ -55,6 +56,7 @@ export function FriendRequestActions(props: {
     </button>}
     {canAccept && <button type="button" className="people-secondary-btn" disabled={isSubmitting}
       onClick={() => void submit('reject')}>{t('friends.reject')}</button>}
-    {hasError && <span className="people-inline-error" role="alert">{t('friendRequests.error', { ns: 'social' })}</span>}
+    {failure === 'error' && <span className="people-inline-error" role="alert">{t('friendRequests.error', { ns: 'social' })}</span>}
+    {typeof failure === 'object' && <RateLimitNotice {...failure} />}
   </div>
 }

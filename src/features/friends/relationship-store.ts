@@ -1,6 +1,10 @@
-import { useSyncExternalStore } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 
 let revision = 0
+let changeRevision = 0
+let followRevision = 0
+let remoteFollowRevision = 0
+export const RelationshipRefresh = createContext<'all' | 'changes'>('all')
 const listeners = new Set<() => void>()
 let channel: BroadcastChannel | undefined
 let stopListening: (() => void) | undefined
@@ -10,10 +14,22 @@ function refresh() {
   listeners.forEach(listener => listener())
 }
 
+function changed() {
+  changeRevision += 1
+  refresh()
+}
+
 /** Re-read authoritative relationships, counts and content permissions after a mutation. */
 export function invalidateRelationships() {
-  refresh()
+  changed()
   channel?.postMessage('changed')
+}
+
+/** The initiating list updates its own rows; a cached timeline also needs the change. */
+export function announceFollowChange() {
+  followRevision += 1
+  listeners.forEach(listener => listener())
+  channel?.postMessage('following')
 }
 
 function subscribe(listener: () => void) {
@@ -24,7 +40,13 @@ function subscribe(listener: () => void) {
     }
     if (typeof BroadcastChannel !== 'undefined') {
       channel = new BroadcastChannel('orange-friend-relationships')
-      channel.onmessage = refresh
+      channel.onmessage = event => {
+        if (event?.data === 'following') {
+          followRevision += 1
+          remoteFollowRevision += 1
+          refresh()
+        } else changed()
+      }
     }
     window.addEventListener('focus', onVisible)
     document.addEventListener('visibilitychange', onVisible)
@@ -45,6 +67,11 @@ function subscribe(listener: () => void) {
   }
 }
 
-export function useRelationshipRevision() {
-  return useSyncExternalStore(subscribe, () => revision)
+export function useRelationshipRevision(scope?: 'following' | 'remote-following' | 'changes') {
+  const mode = useContext(RelationshipRefresh)
+  return useSyncExternalStore(subscribe, () => {
+    if (scope === 'following') return followRevision
+    if (scope === 'remote-following') return remoteFollowRevision
+    return (scope ?? mode) === 'changes' ? changeRevision : revision
+  })
 }

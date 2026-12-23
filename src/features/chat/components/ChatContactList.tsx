@@ -5,6 +5,8 @@ import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import { FeedIcon } from '../../feed/components/FeedIcon'
 import type { FriendSummary } from '../../friends'
 import { usePrivateDraft } from '../../../hooks/usePrivateDraft'
+import { searchText } from '../chat-format'
+import { ChatSearch } from './ChatSearch'
 
 function ContactSubtitle({ user }: { user: FriendSummary }) {
   const { t } = useTranslation('home')
@@ -47,39 +49,14 @@ export function ChatContactList({
 }: ChatContactListProps) {
   const { t } = useTranslation('home')
   const canSearch = !isEmpty && people.length > 0
-  const normalized = query.trim().toLocaleLowerCase()
+  const normalized = searchText(query)
   const visible = canSearch && normalized
-    ? people.filter(user => `${user.fullName} @${user.username}`.toLocaleLowerCase().includes(normalized))
+    ? people.filter(user => searchText(`${user.fullName} @${user.username}`).includes(normalized))
     : people
 
   return (
     <>
-      {canSearch && (
-        <div className="chat-search">
-          <FeedIcon name="search" />
-          <input
-            ref={searchRef}
-            type="search"
-            placeholder={t('chat.search')}
-            aria-label={t('chat.search')}
-            value={query}
-            onChange={event => onQueryChange(event.target.value)}
-          />
-          {query && (
-            <button
-              type="button"
-              className="chat-search-clear"
-              aria-label={t('clearSearch')}
-              onClick={() => {
-                onQueryChange('')
-                searchRef?.current?.focus()
-              }}
-            >
-              <FeedIcon name="close" />
-            </button>
-          )}
-        </div>
-      )}
+      {canSearch && <ChatSearch label={t('chat.search')} value={query} onChange={onQueryChange} searchRef={searchRef} />}
       <div className="chat-list">
         {status === 'loading' && <p role="status">{t('friendFeed.peopleLoading')}</p>}
         {status === 'error' && (

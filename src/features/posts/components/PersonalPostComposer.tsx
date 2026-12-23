@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
+import { RateLimitNotice } from '../../../components/common/RateLimitNotice'
+import { writeFailure, type WriteFailure } from '../../../lib/api-client'
 import { useSession } from '../../auth'
 import { FeedIcon } from '../../feed/components/FeedIcon'
 import { useAccountRequest } from '../../../hooks/useAccountRequest'
@@ -32,7 +34,7 @@ export function PersonalPostComposer({ onPublish, showProfileLink = false }: {
   const [privacy, setPrivacy] = useState<PersonalPost['privacy']>('public')
   const media = useManagedMedia()
   const begin = useAccountRequest()
-  const [status, setStatus] = useState<'idle' | 'posting' | 'success' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'posting' | 'success' | WriteFailure>('idle')
   const pending = useRef(false)
   const attempt = useRef<{ payload: string; id: string } | null>(null)
   const isPosting = status === 'posting'
@@ -66,8 +68,8 @@ export function PersonalPostComposer({ onPublish, showProfileLink = false }: {
       attempt.current = null
       setStatus('success')
       dialog.current?.close()
-    } catch {
-      if (request.isCurrent()) setStatus('error')
+    } catch (error) {
+      if (request.isCurrent()) setStatus(writeFailure(error))
     } finally {
       if (request.isCurrent()) pending.current = false
       request.finish()
@@ -121,6 +123,7 @@ export function PersonalPostComposer({ onPublish, showProfileLink = false }: {
         </div>
         <footer>
           {status === 'error' && <p role="alert">{t('ownPosts.publishError')}</p>}
+          {typeof status === 'object' && <RateLimitNotice {...status} />}
           <div className="post-composer-tools">
             <button type="button" disabled={isPosting} onClick={() => picker.current?.click()}>
               <FeedIcon name="photo" />{t('ownPosts.attach')}

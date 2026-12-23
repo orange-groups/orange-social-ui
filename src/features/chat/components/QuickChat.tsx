@@ -30,7 +30,8 @@ export function QuickChat({ inbox }: { inbox: RefObject<HTMLDialogElement | null
   const opener = useRef<HTMLButtonElement>(null)
   const friends = state.status === 'ready' ? state.page.items.map(item => item.user) : []
   const isEmpty = state.status === 'ready' && !friends.length
-  const active = friends.find(person => person.id === chat.selectedId)
+  // The open thread checks send permissions independently of the paged contact list.
+  const active = friends.find(person => person.id === chat.selected?.id) ?? chat.selected
   const expandPath = active ? `/chat?with=${encodeURIComponent(active.id)}` : '/chat'
 
   function closeChat() {
@@ -59,7 +60,7 @@ export function QuickChat({ inbox }: { inbox: RefObject<HTMLDialogElement | null
             title={t('chat.openFull')}
             onClick={closeCompactDialog}
           >
-            <FeedIcon name="arrow" />
+            <FeedIcon name="expand" />
           </Link>
           {isCompact && (
             <button
@@ -87,7 +88,7 @@ export function QuickChat({ inbox }: { inbox: RefObject<HTMLDialogElement | null
         searchRef={search}
         onSelect={(user, button) => {
           opener.current = button
-          chat.select(user.id)
+          chat.select(user)
         }}
         onRetry={retry}
         onLoadMore={() => void loadMore()}

@@ -1,7 +1,7 @@
 import { ApiError, apiRequest } from '../../lib/api-client'
 
 export type MediaAsset = { id: string; type: 'image' | 'video'; bytes: number; status: string }
-type MediaPurpose = 'post' | 'story' | 'avatar' | 'cover'
+type MediaPurpose = 'post' | 'avatar' | 'cover'
 type PreparedUpload = { asset: MediaAsset } | { assetId: string; uploadUrl: string; fields: Record<string, string> }
 
 // Only upload outcomes are retained, never signed fields. Weak keys release discarded files.
