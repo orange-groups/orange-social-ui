@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useRelationshipRevision } from '../../friends'
+import { refreshBlockAccess, useRelationshipRevision } from '../../friends'
 import { getAccessToken } from '../../../lib/api-client'
 import { createNotificationsSocket } from '../../../lib/socket'
 import { getUnreadCount } from '../api/notifications.api'
@@ -8,6 +8,7 @@ import { NotificationsContext } from '../notifications-context'
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const relationshipRevision = useRelationshipRevision()
+  const blockRevision = useRelationshipRevision('blocks')
   const [unreadCount, setUnreadCount] = useState<number | null>(null)
   const [revision, setRevision] = useState(0)
   const invalidate = useCallback(() => setRevision(current => current + 1), [])
@@ -25,6 +26,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const socket = createNotificationsSocket()
     const controller = new AbortController()
     let recovering = false
+    let hasConnected = false
+
+    function onConnect() {
+      if (hasConnected) refreshBlockAccess()
+      else invalidate()
+      hasConnected = true
+    }
 
     function recoverConnection() {
       if (recovering || socket.active || socket.connected) return
@@ -44,14 +52,16 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
     function onFocus() {
       if (document.visibilityState !== 'visible') return
-      invalidate()
+      if (socket.connected) invalidate()
+      else refreshBlockAccess()
       if (!socket.active && !socket.connected && getAccessToken()) socket.connect()
     }
 
     const fallback = window.setInterval(() => {
       if (!socket.connected) onFocus()
     }, 45_000)
-    socket.on('connect', invalidate)
+    socket.on('connect', onConnect)
+    socket.on('relationships:changed', refreshBlockAccess)
     socket.on('notifications:changed', invalidate)
     socket.on('connect_error', recoverConnection)
     socket.on('disconnect', onDisconnect)
@@ -64,7 +74,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       window.clearInterval(fallback)
       window.removeEventListener('focus', onFocus)
       document.removeEventListener('visibilitychange', onFocus)
-      socket.off('connect', invalidate)
+      socket.off('connect', onConnect)
+      socket.off('relationships:changed', refreshBlockAccess)
       socket.off('notifications:changed', invalidate)
       socket.off('connect_error', recoverConnection)
       socket.off('disconnect', onDisconnect)
@@ -72,5 +83,5 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }
   }, [invalidate])
 
-  return <NotificationsContext.Provider value={{ unreadCount, revision: revision + relationshipRevision, invalidate }}>{children}</NotificationsContext.Provider>
+  return <NotificationsContext.Provider value={{ unreadCount, revision: revision + relationshipRevision, blockRevision, invalidate }}>{children}</NotificationsContext.Provider>
 }

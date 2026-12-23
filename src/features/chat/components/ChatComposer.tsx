@@ -15,10 +15,8 @@ export function ChatComposer({ thread, receiver }: ChatComposerProps) {
   const input = useRef<HTMLTextAreaElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [isPickerOpen, setPickerOpen] = useState(false)
-  const sending = thread.sendStatus === 'sending'
-  const failed = thread.sendStatus === 'error'
-  const showLike = !thread.draft && !sending
-  const action = t(showLike ? 'chat.sendLike' : sending ? 'chat.sending' : failed ? 'chat.retrySend' : 'chat.send')
+  const showLike = !thread.draft
+  const action = t(showLike ? 'chat.sendLike' : 'chat.send')
 
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
@@ -36,7 +34,7 @@ export function ChatComposer({ thread, receiver }: ChatComposerProps) {
 
   function insert(emoji: string) {
     const field = input.current
-    if (!field || sending || !thread.canCompose) return
+    if (!field || !thread.canCompose) return
     const { selectionStart: start, selectionEnd: end, value, maxLength } = field
     const next = value.slice(0, start) + emoji + value.slice(end)
     if (next.length <= maxLength) {
@@ -48,7 +46,7 @@ export function ChatComposer({ thread, receiver }: ChatComposerProps) {
   }
 
   function send(value = thread.draft) {
-    if (!thread.canSend || sending || !value.trim()) return
+    if (!thread.canSend || !value.trim()) return
     clearTimeout(timer.current)
     setPickerOpen(false)
     void thread.send(value)
@@ -56,10 +54,9 @@ export function ChatComposer({ thread, receiver }: ChatComposerProps) {
   }
 
   return <form className="chat-composer" onSubmit={event => { event.preventDefault(); send() }}>
-    {failed && <p role="alert">{t('chat.sendError')}</p>}
     {typeof thread.sendStatus === 'object' && <RateLimitNotice {...thread.sendStatus} />}
     <div className="chat-input">
-      <textarea ref={input} rows={1} maxLength={5000} value={thread.draft} disabled={!thread.canCompose} readOnly={sending}
+      <textarea ref={input} rows={1} maxLength={5000} value={thread.draft} disabled={!thread.canCompose}
         placeholder={t('chat.compose')} aria-label={t('chat.compose')} title={t('chat.shortcuts')} enterKeyHint="send"
         onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -78,7 +75,7 @@ export function ChatComposer({ thread, receiver }: ChatComposerProps) {
         }
       }}>
         <button type="button" className="feed-icon-button" aria-label={t('chat.emoji')} title={t('chat.emoji')}
-          disabled={!thread.canCompose || sending} aria-expanded={isPickerOpen} onClick={() => setPickerOpen(open => !open)}>
+          disabled={!thread.canCompose} aria-expanded={isPickerOpen} onClick={() => setPickerOpen(open => !open)}>
           <FeedIcon name="smile" />
         </button>
         {isPickerOpen && <div className="chat-emoji-list" role="group" aria-label={t('chat.emoji')}
@@ -89,9 +86,9 @@ export function ChatComposer({ thread, receiver }: ChatComposerProps) {
     </div>
     <button className="chat-send feed-icon-button" type={showLike ? 'button' : 'submit'}
       onClick={showLike ? () => send('👍') : undefined}
-      disabled={!thread.canSend || sending || (!showLike && !thread.draft.trim())}
-      aria-label={action} title={action} aria-busy={sending}>
-      <FeedIcon name={showLike ? 'like' : sending || failed ? 'refresh' : 'send'} />
+      disabled={!thread.canSend || (!showLike && !thread.draft.trim())}
+      aria-label={action} title={action}>
+      <FeedIcon name={showLike ? 'like' : 'send'} />
     </button>
   </form>
 }

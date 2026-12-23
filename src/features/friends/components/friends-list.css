@@ -148,11 +148,11 @@
   transition: background .16s;
 }
 
-.friends-list-person:hover {
+a.friends-list-person:hover {
   background: var(--color-hover);
 }
 
-.friends-list-person:hover strong {
+a.friends-list-person:hover strong {
   text-decoration: underline;
 }
 

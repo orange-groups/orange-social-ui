@@ -1,4 +1,18 @@
 {
+  "blocks": {
+    "tab": "Đã chặn",
+    "title": "Người bạn đã chặn",
+    "empty": "Bạn chưa chặn ai.",
+    "noChat": "Hiện không thể nhắn tin với tài khoản này.",
+    "add": "Chặn",
+    "remove": "Bỏ chặn",
+    "confirm": "Chặn {{name}}?",
+    "confirmRemove": "Bỏ chặn {{name}}?",
+    "description": "Hai bạn sẽ không thấy hồ sơ, bài viết và tin nhắn của nhau khi đăng nhập. Thao tác này cũng hủy kết bạn, lời mời đang chờ và lượt theo dõi của cả hai.",
+    "publicNote": "Bạn có thể bỏ chặn trong Bạn bè → Đã chặn. Nội dung công khai vẫn xem được khi đăng xuất.",
+    "removeDescription": "Nếu cả hai đều đã bỏ chặn, hai bạn có thể xem lại hồ sơ và tin nhắn cũ. Quan hệ bạn bè và lượt theo dõi không tự khôi phục.",
+    "error": "Không cập nhật được danh sách chặn. Vui lòng thử lại."
+  },
   "friends": {
     "tabsLabel": "Lọc mục kết nối",
     "all": "Tất cả",
