@@ -2,6 +2,7 @@ import { useAccountRequest } from '../../../hooks/useAccountRequest'
 import { usePrivateDraft } from '../../../hooks/usePrivateDraft'
 import { writeFailure, type WriteFailure } from '../../../lib/api-client'
 import { patchPostSnapshot } from '../post-state'
+import { useRelationshipRevision } from '../../friends'
 import { useEffect, useRef, useState } from 'react'
 import { createPostComment, getPostComments } from '../api/post-comments.api'
 import type { PostComment } from '../api/post-comments.api'
@@ -20,6 +21,8 @@ function newRequestId() {
 }
 
 export function usePostComments(post: PersonalPost, isOpen: boolean) {
+  const access = useRelationshipRevision('blocks')
+  const [loadedAccess, setLoadedAccess] = useState(access)
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [draft, setDraft] = usePrivateDraft(`comment:${post.id}`, '')
@@ -40,12 +43,17 @@ export function usePostComments(post: PersonalPost, isOpen: boolean) {
       page => {
         if (controller.signal.aborted) return
         setState({ status: 'ready', items: page.items, cursor: page.nextCursor })
+        setLoadedAccess(access)
         setMoreStatus('idle')
       },
-      () => { if (!controller.signal.aborted) setState({ status: 'error' }) },
+      () => {
+        if (controller.signal.aborted) return
+        setState({ status: 'error' })
+        setLoadedAccess(access)
+      },
     )
     return () => controller.abort()
-  }, [post.id, isOpen, attempt])
+  }, [post.id, isOpen, attempt, access])
 
   async function loadMore() {
     const controller = controllerRef.current
@@ -103,7 +111,8 @@ export function usePostComments(post: PersonalPost, isOpen: boolean) {
   }
 
   return {
-    post, state, draft, changeDraft, sendStatus, send, retry, loadMore, moreStatus,
+    post, state: loadedAccess === access ? state : { status: 'loading' } as const,
+    draft, changeDraft, sendStatus, send, retry, loadMore, moreStatus,
     commentCount: localCount?.source === post ? localCount.count : post.commentCount,
   }
 }
