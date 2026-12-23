@@ -22,7 +22,7 @@ function PostDetail({ postId }: { postId: string }) {
       <p role="alert">{t('postComments.postError')}</p>
       <button type="button" className="feed-primary" onClick={retry}>{t('personalProfile.retry')}</button>
     </div>}
-    {state.status === 'ready' && <PersonalPostCard post={state.post} linkAuthor initialCommentsOpen />}
+    {state.status === 'ready' && <PersonalPostCard post={state.post} linkAuthor initialCommentsOpen disableZoom />}
     <Link to="/home" className="feed-side-link">{t('nav.feed')}</Link>
   </>
 }

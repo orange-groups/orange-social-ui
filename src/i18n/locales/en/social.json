@@ -273,7 +273,15 @@
     "confirmDelete": "Delete this comment? Existing replies will remain.",
     "conflict": "This comment changed. Your draft is preserved. Reload and review the latest version before retrying.",
     "reload": "Reload current thread",
-    "error": "Could not save. The post or comment may have changed. Your draft is preserved."
+    "error": "Could not save. The post or comment may have changed. Your draft is preserved.",
+    "more": "Comment options",
+    "hide": "Hide comment",
+    "hidden": "Comment hidden",
+    "unhide": "Undo"
+  },
+  "postZoom": {
+    "title": "Post viewer",
+    "open": "Open post view"
   },
   "chat": {
     "title": "Messages",

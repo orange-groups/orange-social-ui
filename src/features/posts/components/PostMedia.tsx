@@ -8,7 +8,9 @@ import './post-media.css'
 
 type Media = PersonalPost['media']
 
-export function PostMedia({ media, privacy }: Pick<PersonalPost, 'media' | 'privacy'>) {
+export function PostMedia({ media, privacy, onOpenItem }: Pick<PersonalPost, 'media' | 'privacy'> & {
+  onOpenItem?: (index: number) => void
+}) {
   const { t } = useTranslation('social')
   const [selected, setSelected] = useState<string>()
   const photos = media.filter(item => item.type === 'image' && (privacy === 'public' || item.url.startsWith('/media/')))
@@ -21,14 +23,14 @@ export function PostMedia({ media, privacy }: Pick<PersonalPost, 'media' | 'priv
         const number = position + 1
         const alt = item.type === 'image' ? t('ownPosts.image', { number }) : t('ownPosts.video')
         const open = (image: ReactElement) => <button key={item.id} type="button" className="post-photo" aria-haspopup="dialog"
-          aria-label={t('gallery.open', { number })} onClick={() => setSelected(item.id)}>{image}</button>
+          aria-label={t('gallery.open', { number })} onClick={() => onOpenItem ? onOpenItem(position) : setSelected(item.id)}>{image}</button>
         if (item.url.startsWith('/media/')) return <ProtectedMedia key={item.id} url={item.url} type={item.type} alt={alt} wrapImage={open} />
         if (privacy !== 'public') return <p key={item.id} role="status">{t('media.loadError')}</p>
         return item.type === 'image' ? open(<img src={item.url} alt={alt} loading="lazy" />)
           : <video key={item.id} src={item.url} controls preload="metadata" aria-label={alt} />
       })}
     </div>
-    {index !== -1 && <PhotoViewer photos={photos} index={index} select={setSelected} />}
+    {!onOpenItem && index !== -1 && <PhotoViewer photos={photos} index={index} select={setSelected} />}
   </>
 }
 

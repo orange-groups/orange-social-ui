@@ -1,22 +1,17 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
-import { MemberAvatar } from '../../../components/common/MemberAvatar'
-import { RateLimitNotice } from '../../../components/common/RateLimitNotice'
+import { useNavigate } from 'react-router-dom'
 import { useSession } from '../../auth'
-import type { PersonalPost } from '../api/posts.api'
-import { FeedIcon } from '../../feed/components/FeedIcon'
 import { FeedPostActions } from '../../feed/components/FeedPostActions'
-import { usePostReaction } from '../hooks/usePostReaction'
+import type { PersonalPost } from '../api/posts.api'
 import { usePostComments } from '../hooks/usePostComments'
-import { SaveButton } from '../../saved/SaveButton'
+import { usePostReaction } from '../hooks/usePostReaction'
 import { usePostSnapshot } from '../post-state'
+import { PostHeader, PostReactionFeedback, PostStats } from './PostCardParts'
 import { PostCommentsPanel } from './PostCommentsPanel'
-import { PostOptions } from './PostOptions'
 import { PostMedia } from './PostMedia'
+import { PostZoomModal } from './PostZoomModal'
 import './post-interactions.css'
-
-const PRIVACY_ICONS = { public: 'globe', friends: 'friends', only_me: 'lock' } as const
 
 type PostCardProps = {
   post: PersonalPost
@@ -24,6 +19,9 @@ type PostCardProps = {
   initialCommentsOpen?: boolean
   initialSaved?: boolean
   onUnsave?: (id: string) => void
+  onHideRecommendation?: () => void
+  isHidingRecommendation?: boolean
+  disableZoom?: boolean
 }
 
 export function PersonalPostCard(props: PostCardProps) {
@@ -32,44 +30,47 @@ export function PersonalPostCard(props: PostCardProps) {
   return post ? <PostCardBody {...props} post={post} /> : <p className="feed-card feed-empty" role="status">{t('postComments.notFound')}</p>
 }
 
-function PostCardBody({ post, linkAuthor = false, initialCommentsOpen = false, initialSaved, onUnsave }: PostCardProps) {
-  const { t, i18n } = useTranslation(['social', 'home'])
+function PostCardBody({
+  post,
+  linkAuthor = false,
+  initialCommentsOpen = false,
+  initialSaved,
+  onUnsave,
+  onHideRecommendation,
+  isHidingRecommendation,
+  disableZoom = false,
+}: PostCardProps) {
+  const { t } = useTranslation(['social', 'home'])
   const { user } = useSession()
   const navigate = useNavigate()
   const { reaction, reactionCount, status, react } = usePostReaction(post)
   const path = `/posts/${encodeURIComponent(post.id)}`
   const [isCommentsOpen, setCommentsOpen] = useState(Boolean(user) && initialCommentsOpen)
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null)
   const panelId = useId()
-  const comments = usePostComments(post, isCommentsOpen)
-  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
+  const isZoomOpen = !disableZoom && zoomIndex !== null
+  const comments = usePostComments(post, isCommentsOpen || (Boolean(user) && isZoomOpen))
+
   return <article className="feed-card feed-post-card personal-post" id={linkAuthor ? `feed-post-${post.id}` : undefined}>
-    <header className="feed-person">
-      <MemberAvatar user={post.author} />
-      <div>
-        <strong>{linkAuthor ? <Link to={`/profile/${encodeURIComponent(post.author.id)}`}>{post.author.fullName}</Link> : post.author.fullName}</strong>
-        <small>
-          <Link to={path}>
-            <time dateTime={post.createdAt}>{date.format(new Date(post.createdAt))}</time>
-          </Link>
-          {post.revision > 1 && <span>{t('postOptions.edited')}</span>}
-          <span className="post-privacy">
-            <FeedIcon name={PRIVACY_ICONS[post.privacy]} />
-            {t(`ownPosts.${post.privacy}`)}
-          </span>
-        </small>
-      </div>
-      {user && <SaveButton postId={post.id} initialSaved={initialSaved} onUnsave={onUnsave} icon />}
-      {user && (post.permissions.canEdit || post.permissions.canDelete) && <PostOptions post={post} />}
-    </header>
-    {post.content && <p className="feed-post-copy">{post.content}</p>}
-    <PostMedia media={post.media} privacy={post.privacy} />
-    <div className="feed-post-stats">
-      <span>
-        {reactionCount > 0 && <span className="feed-heart-dot"><FeedIcon name={reaction === 'like' ? 'like' : 'heart'} /></span>}
-        {t('friendFeed.reactions', { ns: 'home', count: reactionCount })}
-      </span>
-      <span>{t('comments', { ns: 'home', count: comments.commentCount })}</span>
-    </div>
+    <PostHeader
+      post={post}
+      linkAuthor={linkAuthor}
+      initialSaved={initialSaved}
+      onUnsave={onUnsave}
+      onHideRecommendation={onHideRecommendation}
+      isHidingRecommendation={isHidingRecommendation}
+    />
+    {post.content && <p className="feed-post-copy"
+      data-zoomable={!disableZoom || undefined}
+      title={disableZoom ? undefined : t('postZoom.open')}
+      onClick={event => {
+        if (disableZoom) return
+        if (window.getSelection()?.toString()) return
+        if (event.target instanceof Element && event.target.closest('a, button, input, textarea, select, video')) return
+        setZoomIndex(0)
+      }}>{post.content}</p>}
+    <PostMedia media={post.media} privacy={post.privacy} onOpenItem={disableZoom ? undefined : setZoomIndex} />
+    <PostStats reaction={reaction} reactionCount={reactionCount} commentCount={comments.commentCount} />
     <FeedPostActions reaction={reaction} isReacting={status === 'saving'} onReact={react}
       onRequireLogin={user ? undefined : () => navigate('/login', { state: { from: path } })}
       shareData={post.privacy === 'only_me' ? undefined : { url: new URL(path, window.location.origin).href }}
@@ -78,8 +79,22 @@ function PostCardBody({ post, linkAuthor = false, initialCommentsOpen = false, i
         if (!isCommentsOpen) comments.retry()
         setCommentsOpen(!isCommentsOpen)
       }} />
-    {status === 'error' && <p className="post-interaction-error" role="alert">{t('postReactions.error')}</p>}
-    {typeof status === 'object' && <RateLimitNotice {...status} />}
+    <PostReactionFeedback status={status} />
     {isCommentsOpen && <PostCommentsPanel panelId={panelId} comments={comments} />}
+    {isZoomOpen && <PostZoomModal
+      post={post}
+      initialIndex={zoomIndex}
+      linkAuthor={linkAuthor}
+      initialSaved={initialSaved}
+      onUnsave={onUnsave}
+      onHideRecommendation={onHideRecommendation}
+      isHidingRecommendation={isHidingRecommendation}
+      reaction={reaction}
+      reactionCount={reactionCount}
+      reactionStatus={status}
+      onReact={react}
+      comments={comments}
+      onClose={() => setZoomIndex(null)}
+    />}
   </article>
 }

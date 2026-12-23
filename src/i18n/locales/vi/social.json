@@ -273,7 +273,15 @@
     "confirmDelete": "Xóa bình luận này? Các câu trả lời vẫn được giữ lại.",
     "conflict": "Bình luận đã thay đổi. Bản nháp được giữ lại. Tải lại và kiểm tra phiên bản mới trước khi thử lại.",
     "reload": "Tải lại hội thoại",
-    "error": "Không lưu được. Bài viết hoặc bình luận có thể đã thay đổi. Bản nháp được giữ lại."
+    "error": "Không lưu được. Bài viết hoặc bình luận có thể đã thay đổi. Bản nháp được giữ lại.",
+    "more": "Tùy chọn bình luận",
+    "hide": "Ẩn bình luận",
+    "hidden": "Đã ẩn bình luận",
+    "unhide": "Hoàn tác"
+  },
+  "postZoom": {
+    "title": "Xem bài viết",
+    "open": "Mở xem bài viết"
   },
   "chat": {
     "title": "Tin nhắn",
