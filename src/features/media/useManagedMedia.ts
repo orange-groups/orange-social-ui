@@ -5,7 +5,7 @@ import type { MediaAsset } from './media.api'
 
 export type Attachment = { id: string; type: 'image' | 'video'; url?: string; file?: File }
 const IMAGES = ['image/jpeg', 'image/png', 'image/webp'], VIDEOS = ['video/mp4', 'video/webm']
-export function useManagedMedia(initial: Attachment[] = [], purpose: 'post' | 'story' = 'post') {
+export function useManagedMedia(initial: Attachment[] = []) {
   const [items, setItems] = useState(initial)
   const [invalid, setInvalid] = useState(false)
   const uploaded = useRef(new Map<string, MediaAsset>())
@@ -14,7 +14,7 @@ export function useManagedMedia(initial: Attachment[] = [], purpose: 'post' | 's
     if (!files?.length) return
     const selected = [...files]
     const next = [...items, ...selected.map(file => ({ id: crypto.randomUUID(), type: IMAGES.includes(file.type) ? 'image' as const : 'video' as const, file }))]
-    if ((purpose === 'story' && (next.length > 1 || next.some(item => item.type !== 'image'))) || selected.some(file => !file.size || ![...IMAGES, ...VIDEOS].includes(file.type) || (IMAGES.includes(file.type) && file.size > 5 * 1024 * 1024))
+    if (selected.some(file => !file.size || ![...IMAGES, ...VIDEOS].includes(file.type) || (IMAGES.includes(file.type) && file.size > 5 * 1024 * 1024))
       || next.filter(item => item.type === 'image').length > 4 || next.filter(item => item.type === 'video').length > 1
       || next.reduce((sum, item) => sum + (item.file?.size ?? 0), 0) > 20 * 1024 * 1024) { setInvalid(true); return }
     setItems(next); setInvalid(false)
@@ -42,7 +42,7 @@ export function useManagedMedia(initial: Attachment[] = [], purpose: 'post' | 's
       if (!item.file) { mediaIds.push(item.id); mediaOrder.push(item.id); continue }
       let asset = uploaded.current.get(item.id)
       if (!asset) {
-        asset = await uploadAsset(item.file, purpose, item.id, signal)
+        asset = await uploadAsset(item.file, 'post', item.id, signal)
         if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
         uploaded.current.set(item.id, asset)
       }
@@ -52,5 +52,5 @@ export function useManagedMedia(initial: Attachment[] = [], purpose: 'post' | 's
   }
   async function cancel() { await Promise.allSettled([...uploaded.current.keys()].map(discard)) }
   function clear() { uploaded.current.clear(); setItems([]); setInvalid(false) }
-  return { purpose, items, invalid, attach, move, discard, upload, cancel, clear }
+  return { items, invalid, attach, move, discard, upload, cancel, clear }
 }

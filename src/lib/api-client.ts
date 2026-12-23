@@ -17,15 +17,24 @@ export class ApiError extends Error {
   readonly data?: unknown
   readonly code?: string
   readonly details?: unknown
+  readonly retryAfter?: number
 
-  constructor(message: string, status: number, data?: unknown, code?: string, details?: unknown) {
+  constructor(message: string, status: number, data?: unknown, code?: string, details?: unknown, retryAfter?: number) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.data = data
     this.code = code
     this.details = details
+    this.retryAfter = retryAfter
   }
+}
+
+export type WriteFailure = 'error' | { retryAfter: number }
+
+export function writeFailure(error: unknown): WriteFailure {
+  return error instanceof ApiError && error.status === 429 && error.retryAfter
+    ? { retryAfter: error.retryAfter } : 'error'
 }
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:3000'
@@ -70,8 +79,10 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (!response.ok) {
     if (isRecord(payload) && payload.success === false && isRecord(payload.error)) {
       const error = payload.error
+      const seconds = Number(response.headers.get('Retry-After'))
       throw new ApiError(typeof error.message === 'string' ? error.message : `HTTP error ${response.status}`,
-        response.status, payload, typeof error.code === 'string' ? error.code : undefined, error.details)
+        response.status, payload, typeof error.code === 'string' ? error.code : undefined, error.details,
+        Number.isSafeInteger(seconds) && seconds > 0 && seconds <= 3600 ? seconds : undefined)
     }
     throw new ApiError(`HTTP error ${response.status}`, response.status, payload)
   }

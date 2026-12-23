@@ -16,7 +16,7 @@ export function PostMedia({ media, privacy }: Pick<PersonalPost, 'media' | 'priv
   if (!media.length) return null
 
   return <>
-    <div className="feed-media-grid" data-single={media.length === 1 || undefined}>
+    <div className="post-gallery" data-count={media.length}>
       {media.map((item, position) => {
         const number = position + 1
         const alt = item.type === 'image' ? t('ownPosts.image', { number }) : t('ownPosts.video')

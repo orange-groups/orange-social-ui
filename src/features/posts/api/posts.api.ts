@@ -22,14 +22,29 @@ export function getPost(postId: string, signal: AbortSignal, audience: 'guest' |
   return apiRequest<PersonalPost>(`${path}/${encodeURIComponent(postId)}`, { signal })
 }
 
-export async function lookupPosts(ids: string[], signal: AbortSignal) {
-  const unique = [...new Set(ids)]
-  const visible: PersonalPost[] = []
-  for (let offset = 0; offset < unique.length; offset += 50) {
-    const batch = await apiRequest<PersonalPost[]>('/posts/lookup', {
-      method: 'POST', body: JSON.stringify({ ids: unique.slice(offset, offset + 50) }), signal,
+type PostCounters = Pick<PersonalPost, 'id' | 'revision' | 'commentCount' | 'reactionCount' | 'currentUserReaction'>
+type PostChanges = { unchanged: PostCounters[]; updated: PersonalPost[] }
+const CHECK_BATCH_SIZE = 50
+
+/** The server omits inaccessible IDs and returns full content only for a different revision. */
+export async function checkFeedPosts(posts: PersonalPost[], feed: 'public' | 'recommended' | 'friends' | 'following', signal: AbortSignal) {
+  const path = feed === 'public' ? '/public/posts/changes' : '/posts/changes'
+  const visible = new Map<string, PersonalPost>()
+  for (let offset = 0; offset < posts.length; offset += CHECK_BATCH_SIZE) {
+    const batch = posts.slice(offset, offset + CHECK_BATCH_SIZE)
+    const items = batch.map(({ id, revision }) => ({ id, revision }))
+    const { unchanged, updated } = await apiRequest<PostChanges>(path, {
+      method: 'POST', body: JSON.stringify(feed === 'public' ? { items } : { items, feed }), signal,
     })
-    visible.push(...batch)
+    const counters = new Map(unchanged.map(item => [item.id, item]))
+    for (const post of batch) {
+      const current = counters.get(post.id)
+      if (!current || current.revision !== post.revision) continue
+      const same = post.commentCount === current.commentCount && post.reactionCount === current.reactionCount
+        && post.currentUserReaction === current.currentUserReaction
+      visible.set(post.id, same ? post : { ...post, ...current })
+    }
+    for (const post of updated) visible.set(post.id, post)
   }
   return visible
 }

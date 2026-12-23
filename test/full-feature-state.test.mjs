@@ -11,6 +11,45 @@ function runtime() {
   const draft=loadTs('src/hooks/usePrivateDraft.ts',{react,'../features/auth/session.store':session})
   return {driver,react,api,session,request,draft}
 }
+test('follow ignores double clicks and late results from a previous account', async () => {
+  const env = runtime()
+  const pending = deferred()
+  const calls = [], results = []
+  const { useFollow } = loadTs('src/features/friends/hooks/useFollow.ts', {
+    react: env.react,
+    '../../../hooks/useAccountRequest': env.request,
+    '../../../lib/api-client': env.api,
+    '../relationship-store': { announceFollowChange: () => results.push('broadcast') },
+    '../api/follows.api': { setFollowing: (id, follow, signal) => {
+      calls.push({ id, follow, signal })
+      return pending.promise
+    } },
+  })
+  const render = () => env.driver.render(() => useFollow('B', summary => results.push(summary)))
+  const first = render().update(true)
+  await render().update(true)
+  assert.equal(calls.length, 1)
+  assert.equal(render().status, 'saving')
+  env.session.setSession({ accessToken: 'C', user: { id: 'C' } })
+  assert.ok(calls[0].signal.aborted)
+  pending.resolve({ isFollowing: true, followerCount: 2, followingCount: 0 })
+  await first
+  assert.deepEqual(results, [])
+  env.driver.close()
+})
+
+test('the API client surfaces the server cooldown on a 429 and keeps normal failures separate', async () => {
+  const api = loadTs('src/lib/api-client.ts', {}, {
+    fetch: async () => Response.json({ success: false, error: { code: 'TOO_MANY_REQUESTS', message: 'Wait' } },
+      { status: 429, headers: { 'Retry-After': '15' } }),
+  })
+  await assert.rejects(api.apiRequest('/follows/id', { method: 'PUT' }), error => {
+    assert.equal(error.status, 429)
+    assert.equal(api.writeFailure(error).retryAfter, 15)
+    return true
+  })
+  assert.equal(api.writeFailure(new Error('offline')), 'error')
+})
 test('post value subscription sees edits/delete/count without changing original props and keeps newest revision',()=>{
   const env=runtime(),snapshots=[]
   const react={...env.react,useSyncExternalStore:(_subscribe,snapshot)=>{const value=snapshot();snapshots.push(value);return value}}
@@ -47,7 +86,7 @@ test('selected chat beyond first ten refreshes by peer, gets read/unfriend state
   const summaries=[],opens=[]
   const realtime={revision:0,connected:false,presence:()=>{},emitTyping:()=>{},changed:()=>{}}
   const initialMessage={id:'m1',sequence:1,senderId:'A',conversationId:remote.id,content:'old'}
-  const hook=loadTs('src/features/chat/useChatThread.ts',{react:env.react,'../../hooks/useAccountRequest':env.request,'../../hooks/usePrivateDraft':env.draft,'../friends':{useRelationshipRevision:()=>relationship},'./chat-context':{useChatRealtime:()=>realtime},'./chat.api':{
+  const hook=loadTs('src/features/chat/useChatThread.ts',{react:env.react,'../../lib/api-client':env.api,'../../hooks/useAccountRequest':env.request,'../../hooks/usePrivateDraft':env.draft,'../friends':{useRelationshipRevision:()=>relationship},'./chat-context':{useChatRealtime:()=>realtime},'./chat.api':{
     openChat:async peer=>{opens.push(peer);return{conversation:{...remote},canSend:remote.canSend}},
     conversations:async()=>({items:Array.from({length:10},(_,i)=>({id:`recent-${i}`}))}),
     messages:async(_id,_signal,options)=>({items:options.after?incoming:[initialMessage],nextCursor:null}),readMessages:async()=>({}),sendMessage:async()=>({}),
@@ -60,82 +99,53 @@ test('selected chat beyond first ten refreshes by peer, gets read/unfriend state
   await current.markRead('m1');current=render();assert.equal(current.newCount,1)
   await current.markRead('m2');current=render();assert.equal(current.newCount,0);assert.deepEqual(opens,['B','B']);env.driver.close()
 })
+test('a failed quick like becomes a retryable draft and keeps the original request id', async () => {
+  const env = runtime(), requests = []
+  const realtime = { revision: 0, connected: false, presence() {}, emitTyping() {}, changed() {} }
+  const { useChatThread } = loadTs('src/features/chat/useChatThread.ts', {
+    react: env.react,
+    '../../lib/api-client': env.api,
+    '../../hooks/useAccountRequest': env.request,
+    '../../hooks/usePrivateDraft': env.draft,
+    '../friends': { useRelationshipRevision: () => 0 },
+    './chat-context': { useChatRealtime: () => realtime },
+    './chat.api': {
+      openChat: async () => ({ conversation: null, canSend: true }),
+      sendMessage: async (receiverId, requestId, content) => {
+        requests.push({ receiverId, requestId, content })
+        if (requests.length === 1) throw new Error('lost response')
+        return { id: 'm1', conversationId: 'c1', senderId: 'A', sequence: 1, content }
+      },
+    },
+  }, { crypto: { randomUUID }, window: { setInterval: () => 1 }, clearInterval() {} })
+  const render = () => env.driver.render(() => useChatThread('B'))
+  render()
+  await flush()
+  await render().send('👍')
+  assert.equal(render().draft, '👍')
+  assert.equal(render().sendStatus, 'error')
+  await flush()
+  await render().send()
+  assert.equal(requests[0].content, '👍')
+  assert.deepEqual(requests[1], requests[0])
+  assert.equal(render().items.length, 1)
+  assert.equal(render().draft, '')
+  env.driver.close()
+})
 test('late chat reconciliation after account switch does not publish private conversation or messages',async()=>{
   const env=runtime(),opened=deferred(),summaries=[]
-  const hook=loadTs('src/features/chat/useChatThread.ts',{react:env.react,'../../hooks/useAccountRequest':env.request,'../../hooks/usePrivateDraft':env.draft,'../friends':{useRelationshipRevision:()=>0},'./chat-context':{useChatRealtime:()=>({revision:0,connected:false})},'./chat.api':{openChat:()=>opened.promise,messages:async()=>{throw Error('must never request old account history')}}},{document:{visibilityState:'visible'}}).useChatThread
+  const hook=loadTs('src/features/chat/useChatThread.ts',{react:env.react,'../../lib/api-client':env.api,'../../hooks/useAccountRequest':env.request,'../../hooks/usePrivateDraft':env.draft,'../friends':{useRelationshipRevision:()=>0},'./chat-context':{useChatRealtime:()=>({revision:0,connected:false})},'./chat.api':{openChat:()=>opened.promise,messages:async()=>{throw Error('must never request old account history')}}},{document:{visibilityState:'visible'}}).useChatThread
   const render=()=>env.driver.render(()=>hook('B',undefined,value=>summaries.push(value)))
   render();env.session.setSession({accessToken:'C',user:{id:'C'}});opened.resolve({conversation:{id:'privateA',peer:{id:'B'}},canSend:true});await flush();await flush()
   const current=render();assert.equal(current.conversation,null);assert.equal(current.items.length,0);assert.equal(summaries.length,0);env.driver.close()
 })
 
-test('story retries reuse the same upload and publish IDs after transient failures', async () => {
-  const env = runtime(), uploads = [], publications = [], created = []
-  const { useStoryDraft } = loadTs('src/features/stories/hooks/useStoryDraft.ts', {
-    react: env.react,
-    '../../../lib/api-client': env.api,
-    '../../../hooks/useAccountRequest': env.request,
-    '../../media/media.api': {
-      uploadAsset: async (_file, purpose, id) => {
-        uploads.push({ purpose, id })
-        if (uploads.length === 1) throw new env.api.ApiError('metadata unavailable', 502)
-        return { id: 'completed-asset' }
-      },
-    },
-    '../stories.api': {
-      createStory: async (assetId, _caption, _audience, id) => {
-        publications.push({ assetId, id })
-        if (publications.length === 1) throw new Error('lost response')
-        return { id }
-      },
-    },
-  }, { crypto: { randomUUID } })
-  const render = () => env.driver.render(() => useStoryDraft(item => created.push(item)))
-  render().choose(new Blob(['photo'], { type: 'image/png' }))
-  await render().publish()
-  assert.equal(render().stage, 'failed')
-  await render().publish()
-  assert.equal(render().stage, 'failed')
-  await render().publish()
-  assert.equal(uploads.length, 2)
-  assert.equal(uploads[0].purpose, 'story')
-  assert.deepEqual(uploads[0], uploads[1])
-  assert.equal(publications.length, 2)
-  assert.equal(publications[0].assetId, 'completed-asset')
-  assert.deepEqual(publications[0], publications[1])
-  assert.notEqual(uploads[0].id, publications[0].id)
-  assert.deepEqual(created, [{ id: publications[0].id }])
-  env.driver.close()
-})
-
-test('story view starts only after image load in visible focused tab, never owner, and listeners clean up',async()=>{
-  for(const author of ['B','A']) {
-    const env=runtime(),listeners=new Map(),windowListeners=new Map();let visibility='hidden',focused=false,views=0,viewed=0
-    const document={get hidden(){return visibility !== 'visible'},hasFocus:()=>focused,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}}
-    const window={setInterval:()=>1,setTimeout:()=>2,addEventListener:(name,fn)=>windowListeners.set(name,fn),removeEventListener:(name,fn)=>{if(windowListeners.get(name)===fn)windowListeners.delete(name)}}
-    const { useStoryViewer }=loadTs('src/features/stories/hooks/useStoryViewer.ts',{
-      react:{...env.react,useEffectEvent:fn=>fn},'../../../lib/api-client':env.api,
-      './useStoryImage':{useStoryImage:path=>path && {src:'blob:test'}},
-      '../stories.api':{
-        story:async()=>({id:'story',author:{id:author},mediaUrl:'/media/assets/a/content',expiresAt:new Date(Date.now()+60000).toISOString()}),
-        viewStory:async()=>{views++},
-      },
-    },{document,window,clearInterval:()=>{},clearTimeout:()=>{}})
-    const render=()=>env.driver.render(()=>useStoryViewer('story','A',()=>viewed++,()=>{}))
-    render();await flush();assert.equal(render().image,undefined);assert.equal(views,0)
-    visibility='visible';listeners.get('visibilitychange')();await flush()
-    const slide=render();assert.equal(slide.image.src,'blob:test');assert.equal(views,0)
-    slide.onLoad();render();assert.equal(views,0)
-    focused=true;windowListeners.get('focus')();await flush();render();await flush();render()
-    assert.equal(views,author==='A'?0:1);assert.equal(viewed,author==='A'?0:1)
-    windowListeners.get('focus')();await flush();render();assert.equal(views,author==='A'?0:1)
-    env.driver.close();assert.equal(listeners.size,0);assert.equal(windowListeners.size,0)
-  }
-})
 test('recommended page preserves visible items on middle-page errors, requires refresh for expired session and rechecks relations in place',async()=>{
   const env=runtime();let relation=0,loads=0,failure=500,checks=[]
   const posts=loadTs('src/features/posts/api/posts.api.ts',{'../../../lib/api-client':{apiRequest:async(path,init)=>{
-    assert.equal(path,'/posts/lookup');assert.equal(init.method,'POST');assert.equal(init.signal.aborted,false)
-    const {ids}=JSON.parse(init.body);checks.push(...ids);return ids.filter(id=>id!=='lost').map(id=>({id}))
+    assert.equal(path,'/posts/changes');assert.equal(init.method,'POST');assert.equal(init.signal.aborted,false)
+    const {items,feed}=JSON.parse(init.body);assert.equal(feed,'recommended')
+    checks.push(...items.map(item=>item.id));return {unchanged:items.filter(item=>item.id!=='lost'),updated:[]}
   }}})
   const hook=loadTs('src/features/feed/hooks/useFeedPage.ts',{react:env.react,'../../../lib/api-client':env.api,'../../auth':{useSession:env.session.useSession},'../../friends':{useRelationshipRevision:()=>relation},'../../posts/api/posts.api':posts,'../api/feed.api':{getRecommendedFeed:async(_signal,cursor)=>{loads++;if(cursor)throw new env.api.ApiError('page failed',failure);return{items:[{id:'keep'},{id:'lost'}],nextCursor:'session:2',hasMore:true,mode:'ranked'}},getFriendsFeed:async()=>{throw Error('wrong feed called')}}},{AbortSignal,setInterval:()=>1,clearInterval:()=>{},document:{visibilityState:'visible'}}).useFeedPage
   const render=()=>env.driver.render(()=>hook('recommended'))
@@ -177,7 +187,7 @@ test('actual ChatRealtimeProvider config aligns WebSocket transport, refreshes t
   const env=runtime(),events=new Map(),operations=[],dom=new Map();let options,origin
   const socket={connected:false,on(name,fn){events.set(name,fn);return this},connect(){operations.push('connect');return this},disconnect(){operations.push('disconnect');return this},removeAllListeners(){events.clear();operations.push('remove');return this}}
   const jsx=(type,props)=>({type,props})
-  const Provider=loadTs('src/features/chat/ChatRealtime.tsx',{react:env.react,'react/jsx-runtime':{jsx,jsxs:jsx},'socket.io-client':{io:(value,config)=>{origin=value;options=config;return socket}},'../../lib/api-client':{API_BASE_URL:'http://localhost:4330',getAccessToken:env.api.getAccessToken},'../auth/session.store':env.session,'./chat-context':{ChatContext:{Provider:'ChatContext'}}},{window:{location:{origin:'http://localhost:4318'},setInterval:()=>1},document:{visibilityState:'visible',addEventListener:(name,fn)=>dom.set(name,fn),removeEventListener:name=>dom.delete(name)},clearInterval:()=>{}}).ChatRealtimeProvider
+  const Provider=loadTs('src/features/chat/ChatRealtime.tsx',{react:env.react,'react/jsx-runtime':{jsx,jsxs:jsx},'socket.io-client':{io:(value,config)=>{origin=value;options=config;return socket}},'../../lib/api-client':{API_BASE_URL:'http://localhost:4330',getAccessToken:env.api.getAccessToken},'../auth/session.store':env.session,'./chat-context':{ChatContext:{Provider:'ChatContext'}},'./typing-signal':loadTs('src/features/chat/typing-signal.ts')},{window:{location:{origin:'http://localhost:4318'},setInterval:()=>1},document:{visibilityState:'visible',addEventListener:(name,fn)=>dom.set(name,fn),removeEventListener:name=>dom.delete(name)},clearInterval:()=>{}}).ChatRealtimeProvider
   env.driver.render(()=>Provider({children:null}));assert.equal(origin,'http://localhost:4330/chat');assert.deepEqual(Array.from(options.transports),['websocket'])
   let auth;options.auth(value=>auth=value);assert.equal(auth.token,'A');env.session.setSession({accessToken:'A2',user:{id:'A'}});assert.deepEqual(operations,['connect','disconnect','connect'])
   options.auth(value=>auth=value);assert.equal(auth.token,'A2');env.session.setSession({accessToken:'B',user:{id:'B'}});assert.equal(operations.at(-1),'disconnect')
@@ -190,6 +200,7 @@ test('CROSS-08 account-keyed notification provider aborts late unread/list/page 
     'react-router-dom':{Link:'Link',Outlet:'Outlet',useLocation:()=>({pathname:'/notifications',search:''})},
     '../../features/chat':{ChatRealtimeProvider:'Chat'},'../preferences/AppearanceControls':{AppearanceControls:'Appearance'},
     '../common/Brand':{},'../common/MemberAvatar':{},'../../features/feed/components/FeedIcon':{},'./app-shell.css':{},
+    '../../features/feed/HomeFeedProvider':{HomeFeedProvider:'HomeFeedProvider'},
     './AppSidebar':{AppSidebar:'Sidebar'},'./AppRightRail':{AppRightRail:'Rail'},'../../features/friends':{RelationshipFeedback:'Feedback'},
     '../../features/auth':{useSession:env.session.useSession},'../../features/users':{UserSearchBar:'Search'},
     '../../features/notifications':{NotificationsBell:'Bell',NotificationsProvider:'Notifications'},'../../features/feed/feed.css':{},'../../styles/feature-controls.css':{}

@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
+import { RateLimitNotice } from '../../../components/common/RateLimitNotice'
 import { useSession } from '../../auth'
 import type { PersonalPost } from '../api/posts.api'
 import { FeedIcon } from '../../feed/components/FeedIcon'
@@ -78,6 +79,7 @@ function PostCardBody({ post, linkAuthor = false, initialCommentsOpen = false, i
         setCommentsOpen(!isCommentsOpen)
       }} />
     {status === 'error' && <p className="post-interaction-error" role="alert">{t('postReactions.error')}</p>}
+    {typeof status === 'object' && <RateLimitNotice {...status} />}
     {isCommentsOpen && <PostCommentsPanel panelId={panelId} comments={comments} />}
   </article>
 }
