@@ -15,14 +15,14 @@ function refresh() {
   listeners.forEach(listener => listener())
 }
 
-function changed() {
+export function refreshRelationships() {
   changeRevision += 1
   refresh()
 }
 
 /** Re-read authoritative relationships, counts and content permissions after a mutation. */
 export function invalidateRelationships() {
-  changed()
+  refreshRelationships()
   channel?.postMessage('changed')
 }
 
@@ -31,7 +31,7 @@ export function refreshBlockAccess() {
   blockRevision += 1
   followRevision += 1
   remoteFollowRevision += 1
-  changed()
+  refreshRelationships()
 }
 
 export function announceBlockChange() {
@@ -60,7 +60,7 @@ function subscribe(listener: () => void) {
           followRevision += 1
           remoteFollowRevision += 1
           refresh()
-        } else changed()
+        } else refreshRelationships()
       }
     }
     window.addEventListener('focus', onVisible)

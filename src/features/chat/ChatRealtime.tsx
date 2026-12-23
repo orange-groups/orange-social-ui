@@ -6,8 +6,9 @@ import { API_BASE_URL, getAccessToken } from '../../lib/api-client'
 import { getSession, subscribeSession } from '../auth/session.store'
 
 import { ChatContext as Context } from './chat-context'
-import type { Typing } from './chat-context'
 import { createTypingSignal } from './typing-signal'
+import type { Message } from './chat.api'
+import type { OutgoingMessage, Typing } from './chat-context'
 export function ChatRealtimeProvider({ children }: { children: ReactNode }) {
   const [revision, setRevision] = useState(0), [connected, setConnected] = useState(false), [typing, setTyping] = useState<Typing | null>(null)
   const socket = useRef<Socket | null>(null)
@@ -18,7 +19,7 @@ export function ChatRealtimeProvider({ children }: { children: ReactNode }) {
     const client = io(`${origin}/chat`, { transports: ['websocket'], autoConnect: false, auth: callback => callback({ token: getAccessToken() }) })
     socket.current = client
     const signal = createTypingSignal((receiverId, isTyping) => {
-      if (client.connected) client.emit('chat:typing', { receiverId, isTyping })
+      if (client.connected) client.volatile.emit('chat:typing', { receiverId, isTyping })
     })
     typingSignal.current = signal
     let token = getAccessToken()
@@ -47,13 +48,29 @@ export function ChatRealtimeProvider({ children }: { children: ReactNode }) {
       socket.current = null
     }
   }, [])
+  async function send(payload: OutgoingMessage): Promise<Message | undefined> {
+    const client = socket.current
+    if (!client?.connected) return
+    try {
+      const ack: Message | undefined = await client.timeout(5000).emitWithAck('chat:send', payload)
+      if (ack && ack.id === payload.requestId && ack.senderId === getSession().user?.id &&
+        ack.content === payload.content && ack.conversationId && Number.isSafeInteger(ack.sequence)) return ack
+    } catch {
+      // A missing acknowledgement can follow a successful commit. Reuse the same ID over HTTP.
+      return
+    }
+  }
+
   return <Context.Provider value={{
-    revision, connected, typing, changed: () => setRevision(value => value + 1),
+    revision, connected, typing, send,
+    changed: () => setRevision(value => value + 1),
     emitTyping: (receiverId, isTyping) => {
       if (socket.current?.connected) typingSignal.current?.update(receiverId, isTyping)
     },
     presence: (userId, callback) => {
-      socket.current?.timeout(3000).emit('chat:presence', { userId }, (error: Error | null, result: { userId: string; online: boolean }) => {
+      const client = socket.current
+      if (!client?.connected) return
+      client.timeout(3000).emit('chat:presence', { userId }, (error: Error | null, result: { userId: string; online: boolean }) => {
         if (!error && result?.userId === userId) callback(result.online)
       })
     },

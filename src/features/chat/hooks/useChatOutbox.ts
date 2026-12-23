@@ -3,6 +3,7 @@ import { useAccountRequest } from '../../../hooks/useAccountRequest'
 import { usePrivateDraft } from '../../../hooks/usePrivateDraft'
 import { writeFailure, type WriteFailure } from '../../../lib/api-client'
 import { sendMessage, type Message } from '../chat.api'
+import { useChatRealtime } from '../chat-context'
 
 type Outgoing = Pick<Message, 'id' | 'senderId' | 'content' | 'createdAt'> & {
   delivery: 'sending' | WriteFailure
@@ -17,6 +18,7 @@ export function useChatOutbox(
   onFailure: () => void,
 ) {
   const begin = useAccountRequest()
+  const realtime = useChatRealtime()
   const [draft, setDraft] = usePrivateDraft(`chat:${peerId}`, '')
   const [outgoing, setOutgoing] = usePrivateDraft<Outgoing[]>(`chat-outbox:${peerId}`, [])
   const current = useRef(outgoing)
@@ -100,7 +102,11 @@ export function useChatOutbox(
           update(current.current.map(entry => entry.id === id ? { ...entry, delivery: 'error' } : entry))
           return
         }
-        const message = await sendMessage(receiver, id, content, request.signal)
+        const ack = realtime.connected
+          ? await realtime.send({ receiverId: receiver, requestId: id, content })
+          : undefined
+        if (!request.isCurrent() || !current.current.some(entry => entry.id === id)) return
+        const message = ack ?? await sendMessage(receiver, id, content, request.signal)
         if (!request.isCurrent()) return
         onSent(message)
         remove(id)

@@ -325,6 +325,7 @@
     "mode": "Feed mode",
     "friends": "Friends",
     "recommended": "For you",
+    "newPosts": "Show new posts",
     "following": "Following",
     "fallback": "Recommendations are temporarily unavailable. Showing the latest visible posts.",
     "empty": "No posts available. Find friends or publish your first post.",

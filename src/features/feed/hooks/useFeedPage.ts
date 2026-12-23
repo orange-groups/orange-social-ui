@@ -4,10 +4,10 @@ import { useSession } from '../../auth'
 import { useRelationshipRevision } from '../../friends'
 import { getPublicPosts, checkFeedPosts } from '../../posts/api/posts.api'
 import type { PersonalPost } from '../../posts'
-import { getFollowingFeed, getFriendsFeed, getRecommendedFeed } from '../api/feed.api'
+import { checkRecommendations, getFollowingFeed, getFriendsFeed, getRecommendedFeed } from '../api/feed.api'
 
 export type FeedMode = 'friends' | 'following' | 'recommended'
-type Page = { items: PersonalPost[]; nextCursor: string | null; mode?: 'ranked' | 'fallback'; expiresAt?: string }
+type Page = { items: PersonalPost[]; nextCursor: string | null; mode?: 'ranked' | 'fallback'; expiresAt?: string; sessionId?: string }
 type FeedKey = { key: string; attempt: number; revision: number }
 type Result = FeedKey & { page?: Page; error?: boolean; incomplete?: boolean }
 
@@ -31,6 +31,7 @@ export function useFeedPage(mode: FeedMode | 'public', enabled = true) {
   const revision = mode === 'public' ? 0 : relationship
   const [result, setResult] = useState<Result>(), [attempt, setAttempt] = useState(0)
   const [more, setMore] = useState<'idle' | 'loading' | 'error' | 'expired'>('idle')
+  const [updatedSession, setUpdatedSession] = useState<string>()
   const request = useRef<AbortController | null>(null), pending = useRef(false)
   const checkedAt = useRef(0)
   const latest = useRef({ result, key, attempt, revision })
@@ -42,8 +43,17 @@ export function useFeedPage(mode: FeedMode | 'public', enabled = true) {
     const controller = new AbortController(); request.current = controller; pending.current = false
     const previous = latest.current.result
     const view = { key, attempt, revision }
-    if (currentResult(previous, view)?.page && !previous?.incomplete) {
+    const cachedPage = currentResult(previous, view)?.page
+    if (cachedPage && !previous?.incomplete) {
       setMore(value => value === 'loading' ? 'idle' : value)
+      const sessionId = cachedPage.sessionId
+      if (mode === 'recommended' && sessionId) {
+        void checkRecommendations(sessionId, controller.signal).then(result => {
+          if (!controller.signal.aborted) setUpdatedSession(result.hasNewPosts ? sessionId : undefined)
+        }, error => {
+          if (!controller.signal.aborted && error instanceof ApiError && error.status === 409) setMore('expired')
+        })
+      }
       return () => controller.abort()
     }
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
@@ -117,6 +127,7 @@ export function useFeedPage(mode: FeedMode | 'public', enabled = true) {
   }
   const isRechecking = mode === 'recommended' && !!rankedPageToRecheck(result, { key, attempt, revision })
   return {
+    newPosts: !!updatedSession && updatedSession === current?.page?.sessionId && more !== 'expired',
     items: current?.page?.items ?? [], isLoading: !current, isRechecking, hasError: !!current?.error,
     cursor: current?.page?.nextCursor, feedMode: current?.page?.mode, more, refresh, loadMore, updateItems, addPublished,
   }

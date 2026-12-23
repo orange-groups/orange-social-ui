@@ -5,6 +5,7 @@ import { API_BASE_URL, getAccessToken } from './api-client'
 type ServerEvents = {
   'notifications:changed': () => void
   'relationships:changed': () => void
+  'friends:changed': () => void
 }
 
 export function createNotificationsSocket(): Socket<ServerEvents, never> {
