@@ -2,7 +2,7 @@
 
 [Bản PDF để trình chiếu](Bao-cao-Orange-Social.pdf) · [Bản Word để chỉnh sửa](Bao-cao-Orange-Social.docx)
 
-**Bản kiểm tra ngày 21/12/2026:** `feature/email-verification` ở cả frontend và backend. Ảnh trong báo cáo chụp bằng Chrome với dữ liệu mẫu trên máy cục bộ. Khi dùng tên miền thật, thử lại `/home` trong cửa sổ chưa đăng nhập.
+**Bản kiểm tra ngày 22/12/2026:** frontend `feature/chat-ui` và backend `refactor/remove-stories` trên máy cục bộ. Ảnh trong báo cáo chụp bằng Chrome với dữ liệu mẫu. Khi dùng tên miền thật, thử lại `/home` trong cửa sổ chưa đăng nhập.
 
 ## Trước khi trình bày
 
@@ -14,10 +14,10 @@
 
 | Mốc | Thao tác | Kết quả cần chỉ ra |
 | --- | --- | --- |
-| 0:00–0:40 | Khách mở `/home`, cuộn xuống, bấm tên tác giả rồi mở bài công khai. Bấm Bình luận. | Trang tự tải thêm; đọc được bài và hồ sơ, nhưng phải đăng nhập để bình luận. Giữ cửa sổ này ở trạng thái khách. |
+| 0:00–0:40 | Khách cuộn `/home`, mở ảnh rồi nhấn Esc. Bấm tên tác giả, mở bài công khai và chọn **Bình luận**. | Trang tự tải thêm. Khách xem được ảnh đầy đủ, hồ sơ và bài công khai. Bình luận yêu cầu đăng nhập. |
 | 0:40–1:25 | A chọn tab **Bạn bè**, đăng “Hẹn mọi người ở Ba Vì vào cuối tuần tới nhé!” với quyền **Bạn bè**. Bấm thời gian đăng để lấy link. | Giao diện chuyển sang **Dành cho bạn** và hiện bài mới một lần. Khách mở link không xem được, B xem được. |
 | 1:25–2:25 | B lưu bài, chọn **Thích** rồi **Yêu thích**, hỏi “Mấy giờ mình đi vậy?”. A mở lại bài từ thông báo hoặc link và trả lời. | Một người đổi cảm xúc vẫn chỉ tính một lần. Một bình luận và một phản hồi được tính là hai. |
-| 2:25–3:20 | Hai bên mở `/chat`. A nhắn B “7 giờ mình gặp ở cổng trường nhé!”. B mở đúng cuộc trò chuyện. | B nhận tin không cần tải lại. Để xem trạng thái đã đọc, đặt cửa sổ B ở phía trước và để tin nhắn hiện đầy đủ. |
+| 2:25–3:20 | A mở chat nhanh bên phải bảng tin, nhắn B “7 giờ mình gặp ở cổng trường nhé!”. B mở hội thoại trong `/chat`. | B nhận tin ngay. Đưa cửa sổ B ra trước để A thấy **Đã đọc**. A bấm nút mở rộng để xem cùng hội thoại trên trang Tin nhắn. |
 | 3:20–4:25 | A mở `…` trên bài, sửa thành **Chỉ mình tôi**. B mở lại `/saved` rồi truy cập lại link cũ. | A vẫn đọc được. B chỉ thấy mục không khả dụng trong Đã lưu; link cũ không trả nội dung. |
 | 4:25–5:00 | Tóm tắt kiến trúc và kết quả kiểm tra. | React hiển thị, NestJS quyết định quyền, PostgreSQL lưu dữ liệu. Socket.IO báo thay đổi, REST lấy lại lịch sử khi kết nối trở lại. |
 
@@ -31,7 +31,7 @@
 | Bạn bè và thông báo | Tìm theo tên hoặc tên người dùng, gửi và xử lý lời mời, hủy kết bạn, xem số chưa đọc và đánh dấu đã đọc. |
 | Bảng tin và bài viết | Công khai theo thời gian; Bạn bè và Dành cho bạn có phân trang riêng. Đăng, sửa, xóa, sắp xếp ảnh/video, chia sẻ link, ẩn đề xuất và hoàn tác. |
 | Tương tác và lưu bài | Đổi hoặc gỡ cảm xúc, trả lời, sửa và xóa bình luận theo quyền. Tìm và lọc bài đã lưu theo tài khoản. |
-| Tin ảnh và chat | Tin ảnh 24 giờ cho bạn bè hoặc chỉ mình tôi, danh sách người xem cho tác giả; chat 1–1 giữa bạn bè, lịch sử, đang nhập, đã đọc. |
+| Nhắn tin | Chat 1–1 giữa bạn bè, tìm tên không dấu, lưu nháp trong phiên, gửi emoji và lượt thích, xem trạng thái đang nhập và đã đọc. Mở chat nhanh ở góc phải bảng tin hoặc chuyển sang `/chat`. |
 | Giao diện | Điện thoại và máy tính, tiếng Việt/Anh, giao diện sáng/tối. |
 
 ## Câu hỏi thường gặp
@@ -48,9 +48,9 @@
 
 | Kiểm tra | Kết quả |
 | --- | --- |
-| Frontend: `node --test test/*.test.mjs` | 32 đạt, gồm xử lý mã xác minh và trường hợp đăng bài khi trang đầu chưa tải xong. |
+| Frontend: `node --test test/*.test.mjs` | 38 đạt, gồm xác minh email, đăng bài trong lúc tải, cuộn bảng tin, trạng thái đang nhập và gửi lại tin nhắn. |
 | Backend: `npm test -- --runInBand` | 88 kiểm thử đơn vị đạt. |
-| Backend: `npm run test:e2e -- --runInBand` với `FULL_TEST_PG_URL` và `G1_TEST_PG_URL` | 245 kiểm thử đầu cuối đạt trên PostgreSQL cô lập. |
-| Chrome với frontend đã build, NestJS và PostgreSQL | Thử lỗi 503 khi cuộn: giữ 10 bài, thử lại thành 14. Kiểm tra hai tab thành viên, bài mới, cảm xúc, bình luận, phân quyền sau khi lưu và chat hai tài khoản. |
+| Backend: `npm run test:e2e -- --runInBand` với `FULL_TEST_PG_URL` và `G1_TEST_PG_URL` | 236 kiểm thử đầu cuối đạt trên PostgreSQL cô lập. |
+| Chrome với frontend đã build, NestJS và PostgreSQL | Thử lỗi 503 khi cuộn: giữ 10 bài, thử lại thành 14. Kiểm tra hai chế độ bảng tin, album 1–5 tệp, xem ảnh toàn màn hình, chat nhanh và chat hai tài khoản. |
 
-Tổng **365 kiểm thử tự động**; kiểm tra trình duyệt được ghi riêng. Tham khảo `docs/modules/auth.md`, `docs/FULL_FEATURE_CONTRACTS.md` và `docs/DIRECT_UPLOAD_CONTRACT.md` trong kho backend để đối chiếu API.
+Tổng **362 kiểm thử tự động**; kiểm tra trình duyệt được ghi riêng. Tham khảo `docs/modules/auth.md`, `docs/FULL_FEATURE_CONTRACTS.md` và `docs/DIRECT_UPLOAD_CONTRACT.md` trong kho backend để đối chiếu API.

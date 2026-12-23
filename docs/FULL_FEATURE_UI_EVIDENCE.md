@@ -1,5 +1,7 @@
 # Full frontend handoff
 
+> Historical results from the November build. Stories have since been removed. See the [current feed and chat behavior](../src/features/feed/README.md).
+
 Worker 2, 2026-11-30. Frontend production/docs only. Existing G1 and G2/G3/G4 commits are retained. Implementation is committed; this document does not substitute frontend smoke checks for every UC/CROSS acceptance case. Backend/QA own the full server evidence matrix in `orange-social-be/docs/FULL_VERIFICATION.md`.
 
 | UC | Frontend implementation | Evidence / practical limit |
