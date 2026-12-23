@@ -8,7 +8,11 @@ import './personal-post-composer.css'
 
 type Action = 'edit' | 'delete'
 
-export function PostOptions({ post }: { post: PersonalPost }) {
+export function PostOptions({ post, onHideRecommendation, isHidingRecommendation }: {
+  post: PersonalPost
+  onHideRecommendation?: () => void
+  isHidingRecommendation?: boolean
+}) {
   const { t } = useTranslation('social')
   const [isOpen, setOpen] = useState(false)
   const [action, setAction] = useState<Action>()
@@ -30,7 +34,13 @@ export function PostOptions({ post }: { post: PersonalPost }) {
   return <>
     <div className="post-options" onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
-    }} onKeyDown={event => { if (event.key === 'Escape') choose() }}>
+    }} onKeyDown={event => {
+      if (event.key === 'Escape' && isOpen) {
+        event.preventDefault()
+        event.stopPropagation()
+        choose()
+      }
+    }}>
       <button className="feed-icon-button" type="button" ref={trigger} aria-label={t('postOptions.title')}
         disabled={management.status === 'loading'} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}><FeedIcon name="more" /></button>
       {isOpen && <div className="post-options-list" ref={menu}>
@@ -39,6 +49,12 @@ export function PostOptions({ post }: { post: PersonalPost }) {
         </button>}
         {post.permissions.canDelete && <button type="button" className="post-danger" onClick={() => choose('delete')}>
           <FeedIcon name="trash" />{t('postOptions.delete')}
+        </button>}
+        {onHideRecommendation && <button type="button" disabled={Boolean(isHidingRecommendation)} onClick={() => {
+          choose()
+          onHideRecommendation()
+        }}>
+          <FeedIcon name="minimize" />{t('recommended.hide')}
         </button>}
       </div>}
     </div>

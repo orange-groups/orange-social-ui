@@ -4,7 +4,7 @@ import { patchPostSnapshot } from '../post-state'
 import { useRef, useState } from 'react'
 import { setPostReaction } from '../api/post-reactions.api'
 import type { PostReactionState } from '../api/post-reactions.api'
-import type { PersonalPost } from '../api/posts.api'
+import type { PersonalPost, PostReaction } from '../api/posts.api'
 
 export function usePostReaction(post: PersonalPost) {
   const [local, setLocal] = useState<{ source: PersonalPost; result: PostReactionState }>()
@@ -14,7 +14,7 @@ export function usePostReaction(post: PersonalPost) {
   const current = local?.source === post ? local.result : post
   const reaction = current.currentUserReaction
 
-  async function react(type: NonNullable<PersonalPost['currentUserReaction']>) {
+  async function react(type: PostReaction) {
     if (pending.current) return
     const request = begin()
     pending.current = true

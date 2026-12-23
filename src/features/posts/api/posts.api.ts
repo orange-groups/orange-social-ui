@@ -1,5 +1,7 @@
 import { apiRequest } from '../../../lib/api-client'
 
+export type PostReaction = 'love' | 'like' | 'haha' | 'wow' | 'sad' | 'angry'
+
 export type PersonalPost = {
   id: string
   author: { id: string; fullName: string; avatarUrl: string | null }
@@ -11,7 +13,7 @@ export type PersonalPost = {
   permissions: { canEdit: boolean; canDelete: boolean }
   createdAt: string
   reactionCount: number
-  currentUserReaction: 'like' | 'love' | null
+  currentUserReaction: PostReaction | null
   commentCount: number
 }
 
