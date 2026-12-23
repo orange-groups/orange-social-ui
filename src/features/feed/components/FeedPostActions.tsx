@@ -195,11 +195,11 @@ export function FeedPostActions({ reaction, shareData, onReact, commentsId, isCo
             onReact(reaction ?? 'love')
           }}>
           {reaction ? <span className="feed-reaction-emoji" aria-hidden="true">{REACTION_EMOJI[reaction]}</span> : <FeedIcon name="heart" />}
-          {t(reaction ?? 'react')}
+          {!reaction && t('react')}
         </button>
         <div id={reactionPickerId} className="feed-reaction-options" role="group" aria-label={t('react')} hidden={!isReactionPickerOpen}>
           {POST_REACTIONS.map(option => <button key={option} type="button" data-reaction={option}
-            title={t(option)}
+            data-label={t(option)}
             aria-label={reaction === option ? t('undoReaction', { reaction: t(option) }) : t(option)}
             aria-pressed={reaction === option}
             disabled={isReacting}
