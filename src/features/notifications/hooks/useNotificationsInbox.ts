@@ -4,7 +4,8 @@ import type { NotificationItem } from '../api/notifications.api'
 import { useNotifications } from '../notifications-context'
 
 export function useNotificationsInbox() {
-  const { unreadCount, revision, invalidate } = useNotifications()
+  const { unreadCount, revision, blockRevision, invalidate } = useNotifications()
+  const [loadedAccess, setLoadedAccess] = useState(blockRevision)
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [items, setItems] = useState<NotificationItem[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
@@ -27,6 +28,7 @@ export function useNotificationsInbox() {
         setListError(false)
         setMoreStatus('idle')
         setLoadedRevision(revision)
+        setLoadedAccess(blockRevision)
       },
       () => { if (!controller.signal.aborted) setListError(true) },
     )
@@ -34,7 +36,7 @@ export function useNotificationsInbox() {
       controller.abort()
       moreRequest.current?.abort()
     }
-  }, [revision, unreadOnly])
+  }, [revision, unreadOnly, blockRevision])
 
   function changeFilter(next: boolean) {
     if (next === unreadOnly) return
@@ -97,10 +99,10 @@ export function useNotificationsInbox() {
   }
 
   return {
-    items, unreadCount, listError, actionError,
+    items: loadedAccess === blockRevision ? items : [], unreadCount, listError, actionError,
     isUpdating, unreadOnly, changeFilter,
     retry, markRead, loadMore,
-    isLoading: loadedRevision === null && !listError,
+    isLoading: (loadedRevision === null || loadedAccess !== blockRevision) && !listError,
     canLoadMore: !!cursor && loadedRevision === revision,
     moreStatus,
   }

@@ -190,6 +190,10 @@
   border-color: var(--color-border-hover);
 }
 
+.profile-btn.profile-block-btn {
+  color: var(--color-error);
+}
+
 .profile-btn.profile-upload-btn {
   position: absolute;
   bottom: -2px;
@@ -322,6 +326,7 @@ body:has(.profile-dialog[open]) {
 }
 
 .profile-dialog-header h2 {
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 18px;
   letter-spacing: -0.02em;

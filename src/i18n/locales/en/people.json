@@ -1,4 +1,18 @@
 {
+  "blocks": {
+    "tab": "Blocked",
+    "title": "People you’ve blocked",
+    "empty": "You haven’t blocked anyone.",
+    "noChat": "You can’t message this account right now.",
+    "add": "Block",
+    "remove": "Unblock",
+    "confirm": "Block {{name}}?",
+    "confirmRemove": "Unblock {{name}}?",
+    "description": "While signed in, neither of you will see the other’s profile, posts or messages. Blocking also ends your friendship, cancels pending friend requests and removes follows in both directions.",
+    "publicNote": "You can unblock someone in Friends → Blocked. Public content remains visible when signed out.",
+    "removeDescription": "If neither of you is blocking the other, you’ll be able to see each other’s profiles and past messages again. Friendships and follows won’t be restored automatically.",
+    "error": "Couldn’t update your blocked list. Please try again."
+  },
   "friends": {
     "tabsLabel": "Filter connections",
     "all": "All",
