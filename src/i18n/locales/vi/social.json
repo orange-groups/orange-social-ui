@@ -280,10 +280,12 @@
     "more": "Tùy chọn bình luận",
     "hide": "Ẩn bình luận",
     "hidden": "Đã ẩn bình luận",
-    "unhide": "Hoàn tác"
+    "unhide": "Hoàn tác",
+    "authorBadge": "Tác giả"
   },
   "postZoom": {
     "title": "Xem bài viết",
+    "authorTitle": "Bài viết của {{name}}",
     "open": "Mở xem bài viết"
   },
   "chat": {

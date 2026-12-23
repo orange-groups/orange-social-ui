@@ -280,10 +280,12 @@
     "more": "Comment options",
     "hide": "Hide comment",
     "hidden": "Comment hidden",
-    "unhide": "Undo"
+    "unhide": "Undo",
+    "authorBadge": "Author"
   },
   "postZoom": {
     "title": "Post viewer",
+    "authorTitle": "{{name}}'s post",
     "open": "Open post view"
   },
   "chat": {

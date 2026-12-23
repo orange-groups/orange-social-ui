@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
@@ -13,16 +13,26 @@ import type { PostComment } from '../api/post-comments.api'
 import type { PersonalPost } from '../api/posts.api'
 import { patchPostSnapshot } from '../post-state'
 
-export function CommentThread({ post, root, onRefresh }: { post: PersonalPost; root: PostComment; onRefresh: () => void }) {
+export function CommentThread({ post, root, onRefresh, onReplyTo, forceOpen }: {
+  post: PersonalPost
+  root: PostComment
+  onRefresh: () => void
+  onReplyTo?: (comment: PostComment) => void
+  forceOpen?: boolean
+}) {
   const { t } = useTranslation('social')
   const [open, setOpen] = usePrivateDraft(`thread-open:${post.id}:${root.id}`, false)
   const [target, setTarget] = useState<PostComment>()
+  const handleReply = onReplyTo ?? setTarget
   const load = useCallback((signal: AbortSignal, cursor?: string) => getPostComments(post.id, signal, cursor, root.id), [post.id, root.id])
+  useEffect(() => {
+    if (forceOpen) setOpen(true)
+  }, [forceOpen, setOpen])
   return <li className="comment-thread">
-    <CommentRow post={post} comment={root} rootDeleted={root.deleted} onReply={setTarget} onRefresh={onRefresh} />
+    <CommentRow post={post} comment={root} rootDeleted={root.deleted} onReply={handleReply} onRefresh={onRefresh} />
     {(root.replyCount > 0 || open) && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{t(open ? 'threads.hideReplies' : 'threads.showReplies', { count: root.replyCount })}</button>}
-    {open && <ReplyList post={post} root={root} load={load} onReply={setTarget} onRefresh={onRefresh} />}
-    {target && !root.deleted && <ReplyComposer key={target.id} post={post} target={target} onCancel={() => setTarget(undefined)} onSent={() => { setTarget(undefined); setOpen(true); onRefresh() }} />}
+    {open && <ReplyList post={post} root={root} load={load} onReply={handleReply} onRefresh={onRefresh} />}
+    {!onReplyTo && target && !root.deleted && <ReplyComposer key={target.id} post={post} target={target} onCancel={() => setTarget(undefined)} onSent={() => { setTarget(undefined); setOpen(true); onRefresh() }} />}
   </li>
 }
 
@@ -73,25 +83,39 @@ function CommentRow({ post, comment, rootDeleted, onReply, onRefresh }: { post: 
   }
 
   const authorPath = `/profile/${encodeURIComponent(comment.author.id)}`
+  const isPostAuthor = comment.author.id === post.author.id
   return <div className="comment-row" id={`comment-${comment.id}`} data-menu-open={menuOpen || undefined}>
-    <Link className="comment-avatar-link" to={authorPath} aria-label={comment.author.fullName}>
-      <MemberAvatar user={comment.author} />
-    </Link>
     <div className="comment-body">
       <div className="comment-bubble-row">
         <div className="comment-bubble">
-          <Link className="comment-author" to={authorPath}>{comment.author.fullName}</Link>
-          {comment.replyTo && <small className="comment-reply-label">{t('threads.replyingTo', { name: comment.replyTo.fullName })}</small>}
-          {draft.editing ? <form className="comment-edit-form" onSubmit={event => { event.preventDefault(); void mutate(false) }}>
-            <textarea aria-label={t('threads.edit')} maxLength={1000} value={draft.text} disabled={status === 'saving'} onChange={event => setDraft({ ...draft, text: event.target.value })} />
-            {conflict && <div role="alert"><p>{t('threads.conflict')}</p><p>{t('postManage.latest')}: {comment.content}</p>
-              <button type="button" onClick={onRefresh}>{t('threads.reload')}</button>
-              <button type="button" onClick={() => { setDraft({ ...draft, revision: comment.revision }); setStatus('idle') }}>{t('postManage.rebase')}</button></div>}
-            <div className="comment-edit-actions">
-              <button className="feed-primary" disabled={!draft.text.trim() || status === 'saving' || conflict} type="submit">{t('postManage.save')}</button>
-              <button type="button" disabled={status === 'saving'} onClick={() => setDraft({ ...draft, editing: false })}>{t('postManage.cancel')}</button>
+          <Link className="comment-avatar-link" to={authorPath} aria-label={comment.author.fullName}>
+            <MemberAvatar user={comment.author} />
+          </Link>
+          <div className="comment-bubble-content">
+            <div className="comment-header">
+              <Link className="comment-author" to={authorPath}>{comment.author.fullName}</Link>
+              <span className="comment-dot" aria-hidden="true">·</span>
+              <time className="comment-time" dateTime={comment.createdAt}>{new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(comment.createdAt))}</time>
+              {isPostAuthor && <span className="comment-author-badge">{t('threads.authorBadge')}</span>}
             </div>
-          </form> : <p className="comment-content">{comment.content}</p>}
+            {draft.editing ? <form className="comment-edit-form" onSubmit={event => { event.preventDefault(); void mutate(false) }}>
+              <textarea aria-label={t('threads.edit')} maxLength={1000} value={draft.text} disabled={status === 'saving'} onChange={event => setDraft({ ...draft, text: event.target.value })} />
+              {conflict && <div role="alert"><p>{t('threads.conflict')}</p><p>{t('postManage.latest')}: {comment.content}</p>
+                <button type="button" onClick={onRefresh}>{t('threads.reload')}</button>
+                <button type="button" onClick={() => { setDraft({ ...draft, revision: comment.revision }); setStatus('idle') }}>{t('postManage.rebase')}</button></div>}
+              <div className="comment-edit-actions">
+                <button className="feed-primary" disabled={!draft.text.trim() || status === 'saving' || conflict} type="submit">{t('postManage.save')}</button>
+                <button type="button" disabled={status === 'saving'} onClick={() => setDraft({ ...draft, editing: false })}>{t('postManage.cancel')}</button>
+              </div>
+            </form> : <p className="comment-content">
+              {comment.replyTo && <>
+                <Link className="comment-mention" to={`/profile/${encodeURIComponent(comment.replyTo.id)}`}>
+                  {comment.replyTo.fullName}
+                </Link>{' '}
+              </>}
+              {comment.content}
+            </p>}
+          </div>
         </div>
         <div className="comment-more"
           onBlur={event => {
@@ -131,11 +155,10 @@ function CommentRow({ post, comment, rootDeleted, onReply, onRefresh }: { post: 
           </div>}
         </div>
       </div>
-      <div className="comment-meta">
-        <time dateTime={comment.createdAt}>{new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(comment.createdAt))}</time>
+      {(comment.revision > 1 || !rootDeleted) && <div className="comment-meta">
+        {!rootDeleted && <button type="button" className="comment-reply-btn" onClick={() => onReply(comment)}>{t('threads.reply')}</button>}
         {comment.revision > 1 && <span>· {t('postManage.edited')}</span>}
-        {!rootDeleted && <><span>·</span><button type="button" className="comment-reply-btn" onClick={() => onReply(comment)}>{t('threads.reply')}</button></>}
-      </div>
+      </div>}
       {status === 'error' && <p role="alert">{t('threads.error')}</p>}
     </div>
   </div>

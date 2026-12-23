@@ -283,10 +283,13 @@ test('CommentThread renders MemberAvatar bubble, hides inline Edit/Delete, persi
   const render = () => env.driver.render(() => expand(CommentThread({ post: samplePost, root: rootComment, onRefresh: () => {} })))
   let tree = render()
 
-  // Avatar linked to author profile + bubble + meta row without inline edit/delete
+  // Avatar linked to author profile + bubble + inline mention link + meta row without inline edit/delete
   const avatarLink = collectNodes(tree, n => n.type === 'a' && n.props.className === 'comment-avatar-link')[0]
   assert.equal(avatarLink.props.href, '/profile/u2')
   assert.equal(collectNodes(avatarLink, n => n.type === 'avatar')[0].props.user.fullName, 'Minh Hoàng')
+  const mentionLink = collectNodes(tree, n => n.type === 'a' && n.props.className === 'comment-mention')[0]
+  assert.equal(mentionLink.props.href, '/profile/u3')
+  assert.equal(mentionLink.props.children, 'Bảo Ngọc')
   const meta = collectNodes(tree, n => n.type === 'div' && n.props.className === 'comment-meta')[0]
   const metaButtons = collectNodes(meta, n => n.type === 'button')
   assert.deepEqual(metaButtons.map(b => b.props.children), ['threads.reply'])
@@ -321,6 +324,11 @@ test('CommentThread renders MemberAvatar bubble, hides inline Edit/Delete, persi
   collectNodes(tree, n => n.type === 'button' && n.props.className === 'comment-unhide-btn')[0].props.onClick()
   tree = render()
   assert.equal(collectNodes(tree, n => n.type === 'div' && n.props.className?.includes('comment-row-hidden')).length, 0)
+
+  // Author badge appears when comment author matches post author
+  const ownAuthorComment = { ...rootComment, id: 'c-author', author: samplePost.author }
+  const authorTree = env.driver.render(() => expand(CommentThread({ post: samplePost, root: ownAuthorComment, onRefresh: () => {} })))
+  assert.equal(collectNodes(authorTree, n => n.type === 'span' && n.props.className === 'comment-author-badge')[0].props.children, 'threads.authorBadge')
   env.driver.close()
 })
 
@@ -438,6 +446,8 @@ test('PostZoomModal opens native dialog, handles keyboard/swipe/backdrop/Escape,
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'fragment' },
     'react-i18next': { useTranslation: () => ({ t: (key, opts) => opts ? `${key}:${JSON.stringify(opts)}` : key }) },
     'react-router-dom': { useNavigate: () => () => {} },
+    '../../../components/common/MemberAvatar': { MemberAvatar: () => jsx('avatar', {}) },
+    '../../../components/common/RateLimitNotice': { RateLimitNotice: () => null },
     '../../auth': { useSession: env.session.useSession },
     '../../feed/components/FeedIcon': { FeedIcon: ({ name }) => jsx('icon', { name }) },
     '../../feed/components/FeedPostActions': { FeedPostActions: props => jsx('actions', props) },
@@ -475,7 +485,9 @@ test('PostZoomModal opens native dialog, handles keyboard/swipe/backdrop/Escape,
   const dialog = () => collectNodes(tree, n => n.type === 'dialog')[0]
   assert.equal(showCalls, 1)
   assert.equal(dialog().props['data-has-media'], true)
-  assert.equal(collectNodes(tree, n => n.type === 'comments-panel').length, 1)
+  assert.equal(collectNodes(tree, n => n.type === 'h2' && n.props.className === 'post-zoom-title').length, 1)
+  assert.equal(collectNodes(tree, n => n.type === 'comments-panel')[0].props.hideComposer, true)
+  assert.equal(collectNodes(tree, n => n.type === 'footer' && n.props.className === 'post-zoom-footer').length, 1)
 
   // ArrowRight switches to second item (ProtectedMedia for /media/ url)
   dialog().props.onKeyDown({ key: 'ArrowRight', target: new FakeElement('div'), preventDefault: () => {} })
