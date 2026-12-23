@@ -8,6 +8,11 @@ export function getFriendsFeed(signal: AbortSignal, cursor?: string) {
   return apiRequest<FeedPage>(`/feed${query}`, { signal })
 }
 
+export function getFollowingFeed(signal: AbortSignal, cursor?: string) {
+  const query = cursor ? `?${new URLSearchParams({ cursor })}` : ''
+  return apiRequest<FeedPage>(`/feed/following${query}`, { signal })
+}
+
 export type RankedFeedPage = FeedPage & { mode: 'ranked' | 'fallback'; expiresAt: string }
 export function getRecommendedFeed(signal: AbortSignal, cursor?: string) {
   return apiRequest<RankedFeedPage>(`/feed/recommended${cursor ? `?${new URLSearchParams({ cursor })}` : ''}`, { signal })

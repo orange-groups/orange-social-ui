@@ -7,7 +7,7 @@ type FeedPaginationProps = {
   loadMore: () => Promise<void>
 }
 
-/** Keep the button available for keyboard navigation, retry and older browsers. */
+/** A short page, a resize or a new cursor alone should never request another page. */
 export function FeedPagination({ cursor, status, loadMore }: FeedPaginationProps) {
   const { t } = useTranslation('home')
   const button = useRef<HTMLButtonElement>(null)
@@ -17,14 +17,18 @@ export function FeedPagination({ cursor, status, loadMore }: FeedPaginationProps
 
   useEffect(() => {
     const target = button.current
-    if (!target || status !== 'idle' || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return
-      observer.disconnect()
+    if (!target || status !== 'idle') return
+    let previous = window.scrollY
+    function onScroll() {
+      const top = window.scrollY
+      const down = top > previous
+      previous = top
+      if (!down || !target || target.getBoundingClientRect().top > window.innerHeight + 280) return
+      window.removeEventListener('scroll', onScroll)
       requestNext()
-    }, { rootMargin: '0px 0px 280px' })
-    observer.observe(target)
-    return () => observer.disconnect()
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [cursor, status])
 
   return <>
