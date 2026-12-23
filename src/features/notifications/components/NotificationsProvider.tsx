@@ -5,13 +5,19 @@ import { getAccessToken } from '../../../lib/api-client'
 import { createNotificationsSocket } from '../../../lib/socket'
 import { getUnreadCount } from '../api/notifications.api'
 import { NotificationsContext } from '../notifications-context'
+import { NotificationCenterToast } from './NotificationCenterToast'
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const relationshipRevision = useRelationshipRevision()
   const blockRevision = useRelationshipRevision('blocks')
   const [unreadCount, setUnreadCount] = useState<number | null>(null)
   const [revision, setRevision] = useState(0)
+  const [socketSignal, setSocketSignal] = useState(0)
   const invalidate = useCallback(() => setRevision(current => current + 1), [])
+  const onRealtimeNotification = useCallback(() => {
+    setRevision(current => current + 1)
+    setSocketSignal(current => current + 1)
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -62,7 +68,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }, 45_000)
     socket.on('connect', onConnect)
     socket.on('relationships:changed', refreshBlockAccess)
-    socket.on('notifications:changed', invalidate)
+    socket.on('notifications:changed', onRealtimeNotification)
     socket.on('friends:changed', refreshRelationships)
     socket.on('connect_error', recoverConnection)
     socket.on('disconnect', onDisconnect)
@@ -77,13 +83,16 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onFocus)
       socket.off('connect', onConnect)
       socket.off('relationships:changed', refreshBlockAccess)
-      socket.off('notifications:changed', invalidate)
+      socket.off('notifications:changed', onRealtimeNotification)
       socket.off('friends:changed', refreshRelationships)
       socket.off('connect_error', recoverConnection)
       socket.off('disconnect', onDisconnect)
       socket.disconnect()
     }
-  }, [invalidate])
+  }, [invalidate, onRealtimeNotification])
 
-  return <NotificationsContext.Provider value={{ unreadCount, revision: revision + relationshipRevision, blockRevision, invalidate }}>{children}</NotificationsContext.Provider>
+  return <NotificationsContext.Provider value={{ unreadCount, revision: revision + relationshipRevision, blockRevision, invalidate }}>
+    {children}
+    <NotificationCenterToast signal={socketSignal} onRead={invalidate} />
+  </NotificationsContext.Provider>
 }

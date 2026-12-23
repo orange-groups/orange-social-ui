@@ -3,27 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import { FeedIcon } from '../../feed/components/FeedIcon'
-import type { NotificationItem } from '../api/notifications.api'
 import { useNotificationsInbox } from '../hooks/useNotificationsInbox'
 import { groupNotificationsByDay } from '../utils/groupNotificationsByDay'
 import type { NotificationDayGroup } from '../utils/groupNotificationsByDay'
+import { getNotificationHref, getNotificationMessageKey } from '../utils/notificationFormat'
 import './notifications.css'
-
-function getNotificationHref(target: NotificationItem['target']) {
-  if (!target) return null
-  if (target.type === 'friend_request') return '/friends'
-  if (target.type === 'user') return `/profile/${encodeURIComponent(target.id)}`
-  if (target.type === 'post') return `/posts/${encodeURIComponent(target.id)}`
-  return null
-}
-
-function getNotificationMessageKey(type: string) {
-  if (type === 'friend_request_received') return 'friendRequest'
-  if (type === 'friend_request_accepted') return 'friendAccepted'
-  if (type === 'post_reacted') return 'reaction'
-  if (type === 'post_commented') return 'comment'
-  return null
-}
 
 function formatItemTime(createdAt: string, formatter: Intl.DateTimeFormat) {
   const parsed = new Date(createdAt)
