@@ -40,7 +40,5 @@ jobs:
       - name: Deploy to Cloudflare Workers
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: 00cbbfe68ee9ee854cf4d39ee8328bd0
+          CLOUDFLARE_ACCOUNT_ID: 00cbbfe68ee9ee854cf4d39ee8328bd0
+        run: npx --yes wrangler@4.166.0 deploy --config wrangler.jsonc
