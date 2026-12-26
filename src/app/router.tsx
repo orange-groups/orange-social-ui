@@ -4,6 +4,7 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import App from '../App'
 import { LoginPage, RegisterPage, ForgotPasswordPage, PreviewPage, NotFoundPage, GuestRoute, ProtectedRoute, useRestoreSession } from '../features/auth'
 import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
+import { ConfirmEmailPage } from '../features/auth/pages/ConfirmEmailPage'
 import { CheckEmailPage } from '../features/auth/pages/CheckEmailPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
 
@@ -106,6 +107,7 @@ function ProductionRouter() {
             <Route path="/verify-email" element={<VerifyEmailPage />} />
           </Route>
           <Route path="/check-email" element={<CheckEmailPage />} />
+          <Route path="/verify-email/confirm" element={<ConfirmEmailPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/preview" element={<PreviewPage />} />
           <Route path="*" element={<NotFoundPage />} />
