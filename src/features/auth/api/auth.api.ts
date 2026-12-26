@@ -26,15 +26,15 @@ export async function loginUser(payload: LoginRequest): Promise<LoginResponse> {
 
 let refreshInFlight: Promise<string | null> | null = null
 
-export function requestVerificationCode(signal: AbortSignal) {
+export function requestVerificationLink(signal: AbortSignal) {
   return apiRequest<VerificationRequestResult>('/auth/verify-email/request', {
     method: 'POST', body: '{}', signal,
   })
 }
 
-export function verifyEmail(code: string, signal: AbortSignal) {
-  return apiRequest<{ isEmailVerified: true }>('/auth/verify-email', {
-    method: 'POST', body: JSON.stringify({ code }), signal,
+export function verifyEmail(token: string, signal: AbortSignal) {
+  return apiRequest<{ isEmailVerified: true; userId: string }>('/auth/verify-email', {
+    method: 'POST', body: JSON.stringify({ token }), signal,
   })
 }
 
