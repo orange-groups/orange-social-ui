@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url)
 const ts = require('typescript')
 
 export function loadTs(path, mocks = {}, globals = {}) {
-  const source = readFileSync(resolve(path), 'utf8').replaceAll('import.meta.env.VITE_API_BASE_URL', 'undefined')
+  const source = readFileSync(resolve(path), 'utf8').replace(/import\.meta\.env\.VITE_(?:ORANGE_)?API_BASE_URL/g, 'undefined')
   const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023, jsx: ts.JsxEmit.ReactJSX } }).outputText
   const exports = {}
   const context = vm.createContext({ exports, require: name => {
