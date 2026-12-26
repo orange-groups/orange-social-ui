@@ -24,13 +24,14 @@ Start with `npm run dev` and open `/login`. Login, registration and password rec
 | `/register` | Full name, email, password, password confirmation |
 | `/forgot-password` | Email form and return-to-login link |
 | `/check-email`, `/reset-password` | Recovery instructions and password reset |
-| `/verify-email` | Signed-in accounts can verify their email or request a new code here. |
+| `/verify-email` | Signed-in accounts can request another email link. |
+| `/verify-email/confirm` | Confirm a one-time email link, including on another device. |
 | `/preview` | Explicit preview result and links to retry each flow |
 | Other paths | Localized not-found page |
 
 React Router handles navigation and browser Back/Forward. Refresh and direct URLs work with Vite; production hosting must rewrite unknown paths to `index.html`.
 
-After registration the UI requests `POST /auth/verify-email/request` once and opens `/verify-email`. Reloading the form does not send a second email. The user can defer verification and return from `/profile`. Only `POST /auth/verify-email` with the six-digit code can set the server flag. The code expires after 10 minutes or five failed attempts. The server enforces the resend cooldown and reports `retryAfterSeconds`. A failed delivery leaves the account and session intact.
+After registration the UI requests `POST /auth/verify-email/request` once and opens `/verify-email`. The email link carries a token in the URL fragment. Only an explicit confirmation posts `{ token }` to `/auth/verify-email`; opening the page does not consume it. The link expires after 10 minutes. Users can request a new link in Settings after the server cooldown.
 
 ## Components
 

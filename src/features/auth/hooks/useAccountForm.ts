@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { ApiError } from '../../../lib/api-client'
-import { registerUser, requestPasswordReset, requestVerificationCode } from '../api/auth.api'
+import { registerUser, requestPasswordReset, requestVerificationLink } from '../api/auth.api'
 import { getSession } from '../session.store'
 import type { AuthErrorKey } from '../auth.types'
 import { isValidNewPassword } from '../password-policy'
@@ -65,7 +65,7 @@ export function useAccountForm(mode: AccountMode) {
       })
       if (controller.signal.aborted || getSession().user?.id !== user.id) return
       // The account already exists even if the email provider is unavailable.
-      const delivery = await requestVerificationCode(AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]))
+      const delivery = await requestVerificationLink(AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]))
         .catch(() => null)
       if (controller.signal.aborted || getSession().user?.id !== user.id) return
       navigate('/verify-email', { replace: true, state: {
