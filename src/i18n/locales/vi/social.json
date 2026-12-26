@@ -49,6 +49,7 @@
     "retry": "Thử lại"
   },
   "publicProfile": {
+    "options": "Tùy chọn hồ sơ",
     "title": "Hồ sơ người dùng",
     "about": "Giới thiệu",
     "notFound": "Không tìm thấy hồ sơ này.",

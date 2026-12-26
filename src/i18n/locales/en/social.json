@@ -49,6 +49,7 @@
     "retry": "Try again"
   },
   "publicProfile": {
+    "options": "Profile options",
     "title": "User profile",
     "about": "About",
     "notFound": "This profile was not found.",
