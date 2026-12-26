@@ -427,14 +427,6 @@ export function installPostMockFetch(store: PostMockStore): () => void {
     if (path === '/auth/verify-email/request' && method === 'POST') {
       return ok({ status: 'sent', retryAfterSeconds: 45 })
     }
-    if (path === '/auth/verify-email' && method === 'POST') {
-      const body = await readJsonBody(init)
-      const code = typeof body.code === 'string' ? body.code : ''
-      if (!/^\d{6}$/.test(code) || code === '000000') {
-        return fail('INVALID_CODE', 'Invalid code', 400)
-      }
-      return ok({ isEmailVerified: true })
-    }
     if (path === '/auth/change-password' && method === 'POST') {
       return ok({ changed: true })
     }
