@@ -11,6 +11,7 @@ const links = [
   { to: '/saved', key: 'saved', icon: 'save' },
   { to: '/notifications', key: 'notifications', icon: 'bell' },
   { to: '/profile', key: 'profile', icon: 'profile' },
+  { to: '/settings', key: 'settings', icon: 'settings' },
 ] as const
 
 export function AppSidebar() {

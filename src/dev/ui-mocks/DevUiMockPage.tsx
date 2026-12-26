@@ -6,15 +6,19 @@ import { ThemeContext } from '../../app/theme/ThemeContext'
 import { clearSession, setSession } from '../../features/auth/session.store'
 import { createPostMockStore, installPostMockFetch, MOCK_USER, type PostMockStore } from './mock-fetch'
 import { PostUiMock } from './PostUiMock'
+import { ProfileUiMock, SettingsUiMock } from './ProfileSettingsUiMock'
 import './dev-ui-mocks.css'
 
 type MockSection = {
   id: string
   label: string
+  wide?: boolean
   component: ComponentType<{ store: PostMockStore; onReset: () => void }>
 }
 
 const MOCK_SECTIONS: MockSection[] = [
+  { id: 'profile', label: 'Trang cá nhân (Profile)', wide: true, component: ProfileUiMock },
+  { id: 'settings', label: 'Cài đặt (Settings)', wide: true, component: SettingsUiMock },
   { id: 'posts', label: 'UI Bài viết (Post Interactions)', component: PostUiMock },
 ]
 
@@ -83,7 +87,7 @@ export function DevUiMockPage() {
       </div>
     </header>
 
-    <main className={`dev-mock-stage${viewport === 'mobile' ? ' is-mobile' : ''}`}>
+    <main className={`dev-mock-stage${active.wide ? ' is-wide' : ''}${viewport === 'mobile' ? ' is-mobile' : ''}`}>
       <ActiveComponent key={`${active.id}-${resetCount}`} store={store} onReset={resetStore} />
     </main>
   </div>

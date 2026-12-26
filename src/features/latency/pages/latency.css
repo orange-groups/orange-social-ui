@@ -1,0 +1,30 @@
+.latency {
+  width: min(940px, 92%);
+  margin: 48px auto;
+  font-size: 14px;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+.latency strong, .latency b, .latency a { color: var(--color-action); }
+.latency h1 { margin: 8px 0 0; font-size: 34px; }
+.latency h2, .latency caption { margin: 0; font-size: 17px; font-weight: 600; }
+.latency code { overflow-wrap: anywhere; }
+.latency p, .latency code { color: var(--color-muted); }
+.latency-controls, .latency dl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.latency-controls { margin-top: 26px; }
+.latency select, .latency button, .latency section {
+  max-width: 100%;
+  color: inherit;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.latency button { background: var(--color-action); color: var(--color-on-brand); cursor: pointer; }
+.latency-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.latency section { padding: clamp(14px, 3vw, 26px); }
+.latency b { display: block; font-size: 30px; }
+.latency dl { justify-content: space-between; }
+.latency dd { margin: 0; font-weight: 600; }
+.latency table { width: 100%; border-collapse: collapse; }
+.latency caption, .latency th, .latency td { padding: 10px 4px; text-align: left; border-bottom: 1px solid var(--color-divider); }
