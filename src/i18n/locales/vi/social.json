@@ -133,7 +133,8 @@
     "feed": "Bảng tin",
     "profile": "Trang cá nhân",
     "friends": "Bạn bè",
-    "notifications": "Thông báo"
+    "notifications": "Thông báo",
+    "settings": "Cài đặt"
   },
   "friends": {
     "confirmUnfriend": "Hủy kết bạn với người này? Hai bạn sẽ không còn xem được bài viết chỉ dành cho bạn bè của nhau.",
@@ -169,6 +170,9 @@
     "closeDialog": "Đóng",
     "title": "Trang cá nhân",
     "description": "Quản lý thông tin và nội dung của bạn.",
+    "verifyEmailPrompt": "Email chưa xác minh — xác minh trong Cài đặt",
+    "followersLabel": "Người theo dõi",
+    "followingLabel": "Đang theo dõi",
     "subtitle": "Chào mừng đến với góc nhỏ của Quang.",
     "avatar": "Ảnh đại diện",
     "changeAvatar": "Đổi ảnh đại diện",
@@ -332,6 +336,37 @@
     "discard": "Bỏ tin",
     "open": "Nhắn tin",
     "newMessages": "{{count}} tin nhắn mới ở dưới"
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "description": "Quản lý thông tin cá nhân, bảo mật tài khoản và xác minh email.",
+    "tabsLabel": "Danh mục cài đặt",
+    "reset": "Đặt lại",
+    "tabs": {
+      "profile": "Thông tin cá nhân",
+      "security": "Bảo mật",
+      "email": "Xác minh email"
+    },
+    "profileSection": {
+      "title": "Thông tin cá nhân",
+      "description": "Cập nhật họ tên, giới thiệu và ngày sinh của bạn.",
+      "mediaTitle": "Ảnh hồ sơ",
+      "mediaDescription": "Quản lý ảnh đại diện và ảnh bìa hiển thị trên trang cá nhân."
+    },
+    "securitySection": {
+      "title": "Bảo mật & Mật khẩu",
+      "description": "Đổi mật khẩu định kỳ để giữ an toàn cho tài khoản của bạn.",
+      "blockedTitle": "Tài khoản đã chặn",
+      "blockedDescription": "Xem và quản lý danh sách những người bạn đã chặn.",
+      "manageBlocked": "Quản lý"
+    },
+    "emailSection": {
+      "title": "Xác minh email",
+      "description": "Xác minh địa chỉ email để bảo vệ tài khoản của bạn.",
+      "statusVerified": "Đã xác minh",
+      "statusUnverified": "Chưa xác minh",
+      "currentEmail": "Email hiện tại"
+    }
   },
   "recommended": {
     "title": "Bảng tin",

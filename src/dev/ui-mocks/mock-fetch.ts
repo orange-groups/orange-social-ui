@@ -1,6 +1,7 @@
 import type { AuthUser } from '../../features/auth/auth.types'
 import type { PostComment } from '../../features/posts/api/post-comments.api'
 import type { PersonalPost, PostReaction } from '../../features/posts/api/posts.api'
+import type { PersonalProfile } from '../../features/social/api/personal-profile.api'
 
 export const MOCK_USER: AuthUser = {
   id: 'mock-user-me',
@@ -32,6 +33,7 @@ export type PostMockStore = {
   posts: Map<string, PersonalPost>
   comments: Map<string, PostComment[]>
   saved: Set<string>
+  profile: PersonalProfile
   nextId: number
 }
 
@@ -199,6 +201,17 @@ export function createPostMockStore(): PostMockStore {
     posts,
     comments,
     saved: new Set([MOCK_POST_IDS.ownTextOnly]),
+    profile: {
+      id: MOCK_USER.id,
+      username: MOCK_USER.username,
+      fullName: MOCK_USER.fullName,
+      bio: 'Yêu ánh nắng buổi sớm, cà phê rang mộc và những chuyến đi ngắn cuối tuần.',
+      dateOfBirth: '1999-08-15',
+      coverUrl: '/images/sunset.webp',
+      isFollowing: false,
+      followerCount: 128,
+      followingCount: 64,
+    },
     nextId: 100,
   }
 }
@@ -343,6 +356,11 @@ export function installPostMockFetch(store: PostMockStore): () => void {
       }
     }
 
+    if (path === '/posts/me' && method === 'GET') {
+      const items = [...store.posts.values()].filter(post => post.author.id === MOCK_USER.id)
+      return ok({ items, nextCursor: null })
+    }
+
     // Post GET / PATCH / DELETE /posts/:postId
     const postMatch = path.match(/^\/posts\/([^/]+)$/)
     if (postMatch) {
@@ -380,6 +398,45 @@ export function installPostMockFetch(store: PostMockStore): () => void {
       if (method === 'PUT') store.saved.add(postId)
       if (method === 'DELETE') store.saved.delete(postId)
       return ok({ postId, saved: store.saved.has(postId) })
+    }
+
+    // Profile GET/PATCH /profile/me
+    if (path === '/profile/me') {
+      if (method === 'GET') return ok({ ...store.profile })
+      if (method === 'PATCH') {
+        const body = await readJsonBody(init)
+        if (typeof body.fullName === 'string' && body.fullName.trim()) {
+          store.profile.fullName = body.fullName.trim()
+        }
+        if (body.bio === null || typeof body.bio === 'string') {
+          store.profile.bio = body.bio ? body.bio.trim() : null
+        }
+        if (body.dateOfBirth === null || typeof body.dateOfBirth === 'string') {
+          store.profile.dateOfBirth = body.dateOfBirth || null
+        }
+        return ok({ ...store.profile })
+      }
+    }
+    if (path === '/profile/me/cover' && method === 'DELETE') {
+      store.profile.coverUrl = null
+      return ok({ coverUrl: null })
+    }
+    if (path === '/profile/me/avatar' && method === 'DELETE') {
+      return ok({ avatarUrl: null })
+    }
+    if (path === '/auth/verify-email/request' && method === 'POST') {
+      return ok({ status: 'sent', retryAfterSeconds: 45 })
+    }
+    if (path === '/auth/verify-email' && method === 'POST') {
+      const body = await readJsonBody(init)
+      const code = typeof body.code === 'string' ? body.code : ''
+      if (!/^\d{6}$/.test(code) || code === '000000') {
+        return fail('INVALID_CODE', 'Invalid code', 400)
+      }
+      return ok({ isEmailVerified: true })
+    }
+    if (path === '/auth/change-password' && method === 'POST') {
+      return ok({ changed: true })
     }
 
     return originalFetch(input, init)

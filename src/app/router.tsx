@@ -16,6 +16,7 @@ const HomePage = memberPage('HomePage')
 const ChatPage = memberPage('ChatPage')
 const SavedPage = memberPage('SavedPage')
 const ProfilePage = memberPage('ProfilePage')
+const SettingsPage = memberPage('SettingsPage')
 const PublicProfilePage = memberPage('PublicProfilePage')
 const FriendsPage = memberPage('FriendsPage')
 const NotificationsPage = memberPage('NotificationsPage')
@@ -85,6 +86,7 @@ function ProductionRouter() {
               <Route path="/saved" element={<SavedPage />} />
               <Route path="/search" element={<UserSearchPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/friends" element={<FriendsPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
             </Route>
