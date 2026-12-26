@@ -314,6 +314,75 @@
   gap: 6px;
 }
 
+.profile-meta strong { color: var(--color-text); font-size: 15px; }
+.profile-joined { margin-left: auto; }
+.public-hero .profile-actions {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-divider);
+  gap: 8px;
+}
+.public-hero .profile-relationship-actions { gap: 8px; }
+.public-hero .profile-share-btn { margin-left: auto; }
+.public-hero .profile-options-trigger,
+.public-hero .profile-share-btn { width: 44px; padding: 0; }
+.public-hero .profile-share-btn span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.public-hero .profile-share-feedback,
+.public-hero .profile-share-manual { order: 1; }
+.profile-options {
+  width: min(220px, 90vw);
+  padding: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-divider);
+  border-radius: 14px;
+  box-shadow: 0 8px 30px #0002;
+}
+@supports (position-anchor: --profile-options) {
+  .profile-options-trigger { anchor-name: --profile-options; }
+  .profile-options {
+    position: fixed;
+    position-anchor: --profile-options;
+    inset: auto anchor(right) calc(anchor(top) + 6px) auto;
+    margin: 0;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+.profile-options button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.profile-options button:hover { background: var(--color-hover); }
+.profile-options .profile-block-btn { color: var(--color-error); }
+.public-hero { container-type: inline-size; }
+@container (max-width: 660px) {
+  .profile-joined { width: 100%; margin: 4px 0 0; }
+  .profile-meta { gap: 8px; justify-content: space-between; }
+  .profile-meta li:not(.profile-joined) { flex-direction: column; gap: 3px; font-size: 12px; }
+  .public-hero .profile-relationship-actions,
+  .public-hero .profile-relationship-actions .friend-request-actions { display: contents; }
+  .profile-relationship-actions:has(.profile-friend-controls) .profile-chat { width: 44px; padding: 0; }
+  .profile-relationship-actions:has(.profile-friend-controls) .profile-chat span { display: none; }
+  .public-hero .profile-friend-controls .friend-request-actions { display: flex; }
+  .profile-friend-controls:has(.people-secondary-btn) { order: 2; flex-basis: 100%; }
+}
+@container (max-width: 355px) {
+  .public-hero .profile-chat { width: 44px; padding: 0; }
+  .public-hero .profile-chat span { display: none; }
+  .profile-friend-controls { order: 2; flex: 1 0 100%; }
+  .profile-friend-controls button { flex: 1; }
+  .profile-friend-controls a { width: 100%; }
+}
+
 .profile-actions {
   display: flex;
   flex-wrap: wrap;
@@ -589,7 +658,6 @@ body:has(.profile-dialog[open]) {
 
 @media (max-width: 640px) {
   .profile-actions { gap: 6px; }
-  .profile-relationship-actions, .profile-relationship-actions .friend-request-actions { display: contents; }
   .profile-actions .profile-btn, .profile-actions .feed-primary, .profile-actions .people-secondary-btn { padding-inline: 10px; font-size: 13px; }
   .profile-share-btn { position: relative; min-width: 44px; }
   .profile-share-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
