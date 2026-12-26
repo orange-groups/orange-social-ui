@@ -22,6 +22,7 @@ const FriendsPage = memberPage('FriendsPage')
 const NotificationsPage = memberPage('NotificationsPage')
 const UserSearchPage = memberPage('UserSearchPage')
 const PostDetailPage = memberPage('PostDetailPage')
+const LatencyPage = lazy(() => import('../features/latency/pages/LatencyPage'))
 const DevUiMockPage = import.meta.env.DEV
   ? lazy(async () => ({ default: (await import('../dev/ui-mocks/DevUiMockPage')).DevUiMockPage }))
   : null
@@ -54,8 +55,13 @@ function RouteEffects() {
 }
 
 export function AppRouter() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const { t } = useTranslation('common')
+  if (pathname === '/tools/latency') {
+    return <Suspense fallback={<div role="status">{t('loadingPage')}</div>}>
+      <LatencyPage key={hash} fragment={hash.slice(1)} />
+    </Suspense>
+  }
   if (import.meta.env.DEV && DevUiMockPage && pathname.startsWith('/dev/ui')) {
     return (
       <Suspense fallback={<div className="auth-session-checking" role="status">{t('loadingPage')}</div>}>
