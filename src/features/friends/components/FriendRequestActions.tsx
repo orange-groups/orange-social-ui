@@ -13,6 +13,7 @@ export function FriendRequestActions(props: {
   onChange: (relationship: FriendRelationship) => void
   onStale: () => void
   showNoneStatus?: boolean
+  actionsOnly?: boolean
 }) {
   const { t } = useTranslation(['social', 'people', 'home'])
   const { canSend, canAccept, canCancel, canRemove, isSubmitting, failure, submit } = useFriendRequest(props)
@@ -32,10 +33,10 @@ export function FriendRequestActions(props: {
     : t(canSend ? 'friends.add' : canAccept ? 'friends.accept' : canRemove ? 'friends.unfriend' : 'friends.cancel', { ns: 'social' })
 
   return <div className="friend-request-actions">
-    {showStatusBadge && <span className={badgeClassName} role="status">
+    {!props.actionsOnly && showStatusBadge && <span className={badgeClassName} role="status">
       {t(`publicProfile.relationship.${status}`, { ns: 'social' })}
     </span>}
-    {status === 'friends' && <Link
+    {!props.actionsOnly && status === 'friends' && <Link
       to={`/chat?with=${encodeURIComponent(props.receiverId)}`}
       className="people-message-link"
       aria-label={props.receiverName
