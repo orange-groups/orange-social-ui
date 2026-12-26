@@ -16,11 +16,13 @@ const HomePage = memberPage('HomePage')
 const ChatPage = memberPage('ChatPage')
 const SavedPage = memberPage('SavedPage')
 const ProfilePage = memberPage('ProfilePage')
+const SettingsPage = memberPage('SettingsPage')
 const PublicProfilePage = memberPage('PublicProfilePage')
 const FriendsPage = memberPage('FriendsPage')
 const NotificationsPage = memberPage('NotificationsPage')
 const UserSearchPage = memberPage('UserSearchPage')
 const PostDetailPage = memberPage('PostDetailPage')
+const LatencyPage = lazy(() => import('../features/latency/pages/LatencyPage'))
 const DevUiMockPage = import.meta.env.DEV
   ? lazy(async () => ({ default: (await import('../dev/ui-mocks/DevUiMockPage')).DevUiMockPage }))
   : null
@@ -53,8 +55,13 @@ function RouteEffects() {
 }
 
 export function AppRouter() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const { t } = useTranslation('common')
+  if (pathname === '/tools/latency') {
+    return <Suspense fallback={<div role="status">{t('loadingPage')}</div>}>
+      <LatencyPage key={hash} fragment={hash.slice(1)} />
+    </Suspense>
+  }
   if (import.meta.env.DEV && DevUiMockPage && pathname.startsWith('/dev/ui')) {
     return (
       <Suspense fallback={<div className="auth-session-checking" role="status">{t('loadingPage')}</div>}>
@@ -85,6 +92,7 @@ function ProductionRouter() {
               <Route path="/saved" element={<SavedPage />} />
               <Route path="/search" element={<UserSearchPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/friends" element={<FriendsPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
             </Route>

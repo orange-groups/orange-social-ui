@@ -31,6 +31,7 @@ function AccountMenu() {
     </button>
     <div ref={menu} className="feed-popover account-menu" popover="auto" id={id}>
       <Link to="/profile" onClick={() => menu.current?.hidePopover()}><FeedIcon name="profile" />{t('profile')}</Link>
+      <Link to="/settings" onClick={() => menu.current?.hidePopover()}><FeedIcon name="settings" />{t('settings')}</Link>
       <AppearanceControls />
       <button type="button" className="feed-logout" onClick={() => void handleLogout()} disabled={isLoggingOut}>
         <FeedIcon name="logout" />{t('logout')}

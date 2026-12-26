@@ -133,7 +133,8 @@
     "feed": "Feed",
     "profile": "Profile",
     "friends": "Friends",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "settings": "Settings"
   },
   "friends": {
     "confirmUnfriend": "Unfriend this person? You will no longer see each other’s friends-only posts.",
@@ -169,6 +170,9 @@
     "closeDialog": "Close",
     "title": "Your profile",
     "description": "Manage your details and content.",
+    "verifyEmailPrompt": "Email not verified — verify in Settings",
+    "followersLabel": "Followers",
+    "followingLabel": "Following",
     "subtitle": "Welcome to Quang's little corner.",
     "avatar": "Profile photo",
     "changeAvatar": "Change profile photo",
@@ -332,6 +336,37 @@
     "discard": "Discard",
     "open": "Message",
     "newMessages": "{{count}} new messages below"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Manage your personal details, account security, and email verification.",
+    "tabsLabel": "Settings sections",
+    "reset": "Reset",
+    "tabs": {
+      "profile": "Personal info",
+      "security": "Security",
+      "email": "Email verification"
+    },
+    "profileSection": {
+      "title": "Personal details",
+      "description": "Update your full name, bio, and birthday.",
+      "mediaTitle": "Profile media",
+      "mediaDescription": "Manage the profile photo and cover image shown on your profile."
+    },
+    "securitySection": {
+      "title": "Security & Password",
+      "description": "Change your password regularly to keep your account secure.",
+      "blockedTitle": "Blocked accounts",
+      "blockedDescription": "View and manage the people you have blocked.",
+      "manageBlocked": "Manage"
+    },
+    "emailSection": {
+      "title": "Email verification",
+      "description": "Verify your email address to help protect your account.",
+      "statusVerified": "Verified",
+      "statusUnverified": "Unverified",
+      "currentEmail": "Current email"
+    }
   },
   "recommended": {
     "title": "News feed",
