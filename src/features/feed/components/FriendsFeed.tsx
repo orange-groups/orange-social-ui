@@ -8,11 +8,13 @@ import { hideRecommendation } from '../api/feed.api'
 import { useHomeFeed } from '../home-feed-context'
 import type { useFeedPage, FeedMode } from '../hooks/useFeedPage'
 import { FeedPagination } from './FeedPagination'
+import { FeedIcon } from './FeedIcon'
 
 export function FriendsFeed() {
-  const { t } = useTranslation('social')
+  const { t } = useTranslation(['social', 'home'])
   const { mode, setMode, primary: recommended, friends, following, resetRecommendedPosition } = useHomeFeed()
   const feeds = { friends, recommended, following }
+  const refreshLabel = t('friendFeed.refresh', { ns: 'home' })
   const [visited, setVisited] = useState<FeedMode[]>([mode])
   function select(next: FeedMode) {
     if (!visited.includes(next)) setVisited([...visited, next])
@@ -24,8 +26,17 @@ export function FriendsFeed() {
       resetRecommendedPosition()
       select('recommended')
     }} />
-    <div className="post-interaction-actions feed-modes" role="group" aria-label={t('recommended.mode')}>
-      {(['friends', 'recommended', 'following'] as const).map(value => <button className="feature-control" type="button" aria-pressed={mode === value} key={value} onClick={() => select(value)}>{t(`recommended.${value}`)}</button>)}
+    <div className="feed-toolbar">
+      <div className="feed-modes" role="group" aria-label={t('recommended.mode')}>
+        {(['friends', 'recommended', 'following'] as const).map(value =>
+          <button type="button" aria-pressed={mode === value} key={value} onClick={() => select(value)}>
+            {t(`recommended.${value}`)}
+          </button>)}
+      </div>
+      <button type="button" className="feed-refresh" aria-label={refreshLabel} title={refreshLabel}
+        disabled={feeds[mode].isLoading} onClick={feeds[mode].refresh}>
+        <FeedIcon name="refresh" />
+      </button>
     </div>
     {visited.map(value => <FeedPanel key={value} mode={value} feed={feeds[value]} hidden={mode !== value} />)}
   </section>
@@ -50,7 +61,7 @@ function FeedPanel({ mode, hidden, feed }: {
     finally { if (request.isCurrent()) { lock.current = false; setPending(undefined) }; request.finish() }
   }
   return <div data-feed-panel={mode} hidden={hidden}>
-    <div className="feed-section-title feed-list-title"><h2>{t(`recommended.${mode}`, { ns: 'social' })}</h2><button type="button" className="feature-control feed-primary" disabled={feed.isLoading} onClick={feed.refresh}>{t('friendFeed.refresh')}</button></div>
+    <h2 className="sr-only">{t(`recommended.${mode}`, { ns: 'social' })}</h2>
     {feed.feedMode === 'fallback' && <p role="status">{t('recommended.fallback', { ns: 'social' })}</p>}
     {feed.newPosts && <button className="feature-control" type="button" onClick={feed.refresh}>{t('recommended.newPosts', { ns: 'social' })}</button>}
     {feed.isLoading && <p className="feed-card feed-empty" role="status">{t('friendFeed.loading')}</p>}
