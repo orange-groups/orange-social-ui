@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
 import { usePageTitle } from '../../../hooks/usePageTitle'
 import { useSession } from '../../auth'
+import { ChatDevices } from '../../chat'
 import { FeedIcon } from '../../feed/components/FeedIcon'
 import { ChangePasswordCard } from '../components/ChangePasswordCard'
 import { EmailVerificationCard } from '../components/EmailVerificationCard'
@@ -178,6 +179,7 @@ export function SettingsPage() {
             </header>
             <ChangePasswordCard />
           </section>
+          {user && import.meta.env.VITE_CHAT_DEVICE_PILOT === 'true' && <ChatDevices key={user.id} userId={user.id} />}
 
           <section className="social-card settings-card settings-card-row">
             <div>
