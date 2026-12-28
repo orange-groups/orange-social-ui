@@ -81,7 +81,33 @@ test('saved state ignores late initial read after mutation and late mutation aft
   let hook=second.driver.render(()=>api.useSavedPost({postId:'p',initialSaved:false}));const changing=hook.toggle();second.session.setSession({accessToken:'B',user:{id:'B'}});late.resolve({saved:true});await changing
   hook=second.driver.render(()=>api.useSavedPost({postId:'p',initialSaved:false}));assert.equal(hook.saved,false);second.driver.close()
 })
+test('chat alerts skip old, repeated, outgoing and focused messages', async () => {
+  const env = runtime(), alerts = []
+  const realtime = { inboxRevision: 0, activePeer: { current: undefined } }
+  let sequence = 1, senderId = 'B'
+  const { useIncomingMessages } = loadTs('src/features/chat/hooks/useIncomingMessages.ts', {
+    react: env.react,
+    '../chat-context': { useChatRealtime: () => realtime },
+    '../chat.api': { conversations: async () => ({ items: [{
+      id: 'thread', peer: { id: 'B' }, unreadCount: 1,
+      latestMessage: { sequence, senderId, id: `m${sequence}` },
+    }] }) },
+  }, { document: { hasFocus: () => true } })
+  const enqueue = items => alerts.push(...items)
+  async function sync() {
+    realtime.inboxRevision++
+    env.driver.render(() => useIncomingMessages(enqueue))
+    await flush()
+  }
+  await sync()
+  sequence++; await sync(); await sync()
+  senderId = 'A'; sequence++; await sync()
+  realtime.activePeer.current = 'B'; senderId = 'B'; sequence++; await sync()
+  assert.deepEqual(alerts.map(alert => alert.id), ['m2'])
+  env.driver.close()
+})
 function loadChatThread(env, api, realtime, relationship = () => 0) {
+  realtime.activePeer = { current: undefined }
   const outbox = loadTs('src/features/chat/hooks/useChatOutbox.ts', {
     react: { ...env.react, useEffectEvent: fn => fn },
     '../../../hooks/useAccountRequest': env.request,

@@ -26,6 +26,11 @@ export function useChatThread(peerId?: string, initial?: Conversation, onSummary
   const [loadedRelationship, setLoadedRelationship] = useState(-1)
   const targetPeer = peerId ?? initial?.peer?.id
   const actualPeer = conversation?.peer?.id ?? targetPeer
+  const { activePeer } = realtime
+  useEffect(() => {
+    activePeer.current = actualPeer
+    return () => { activePeer.current = undefined }
+  }, [activePeer, actualPeer])
   const canSubmit = canSend && loadedRelationship === relationship
   const canQueue = !!targetPeer && loadedRelationship !== relationship &&
     (canSend || (status === 'loading' && loadedRelationship === -1 && initial?.canSend !== false))

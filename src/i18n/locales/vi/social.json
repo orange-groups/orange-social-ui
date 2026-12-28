@@ -122,6 +122,8 @@
     "friendAccepted": "{{name}} đã chấp nhận lời mời kết bạn.",
     "reaction": "{{name}} đã bày tỏ cảm xúc về bài viết của bạn.",
     "comment": "{{name}} đã bình luận về bài viết của bạn.",
+    "messageTitle": "Tin nhắn mới",
+    "incomingMessage": "{{name}} đã gửi cho bạn một tin nhắn.",
     "newTitle": "Thông báo mới",
     "view": "Xem",
     "dismiss": "Đóng thông báo"
