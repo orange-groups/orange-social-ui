@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { MemberAvatar } from '../../../components/common/MemberAvatar'
+import { useIncomingMessages, type MessageAlert } from '../../chat'
 import { FeedIcon } from '../../feed/components/FeedIcon'
 import { getNotifications, markNotificationRead } from '../api/notifications.api'
 import type { NotificationItem } from '../api/notifications.api'
@@ -20,13 +21,18 @@ export function NotificationCenterToast({
 }) {
   const { t } = useTranslation('social')
   const navigate = useNavigate()
-  const [queue, setQueue] = useState<NotificationItem[]>([])
+  const [queue, setQueue] = useState<(NotificationItem | MessageAlert)[]>([])
+  const enqueue = useCallback((items: (NotificationItem | MessageAlert)[]) => {
+    setQueue(current => [...current, ...items].slice(-MAX_QUEUED))
+  }, [])
+  useIncomingMessages(enqueue)
   const [paused, setPaused] = useState(false)
   const seenIds = useRef<Set<string>>(new Set())
   const initialized = useRef(false)
   const active = queue[0] ?? null
 
   const dismiss = useCallback(() => {
+    setPaused(false)
     setQueue(current => current.slice(1))
   }, [])
 
@@ -61,13 +67,13 @@ export function NotificationCenterToast({
           }
         }
         if (fresh.length > 0) {
-          setQueue(current => [...current, ...fresh].slice(-MAX_QUEUED))
+          enqueue(fresh)
         }
       },
       () => { /* Ignore transient network errors for toast popups. */ },
     )
     return () => controller.abort()
-  }, [signal])
+  }, [signal, enqueue])
 
   useEffect(() => {
     if (!active || paused) return
@@ -77,18 +83,21 @@ export function NotificationCenterToast({
 
   if (!active) return null
 
-  const messageKey = getNotificationMessageKey(active.type)
+  const isChat = 'chat' in active
+  const messageKey = isChat ? 'incomingMessage' : getNotificationMessageKey(active.type)
   const message = messageKey && active.actor
     ? t(`notificationInbox.${messageKey}`, { name: active.actor.fullName })
-    : active.content
-  const href = getNotificationHref(active.target) ?? '/notifications'
+    : isChat ? '' : active.content
 
   function handleOpen() {
     if (!active) return
-    const id = active.id
     dismiss()
-    void markNotificationRead(id).then(onRead, () => { /* Ignore if already read. */ })
-    void navigate(href)
+    if ('chat' in active) {
+      void navigate(`/chat?with=${encodeURIComponent(active.actor.id)}`)
+      return
+    }
+    void markNotificationRead(active.id).then(onRead, () => { /* Ignore if already read. */ })
+    void navigate(getNotificationHref(active.target) ?? '/notifications')
   }
 
   return (
@@ -105,8 +114,8 @@ export function NotificationCenterToast({
         <div className="notifications-center-toast-accent" aria-hidden="true" />
         <div className="notifications-center-toast-header">
           <span className="notifications-center-toast-label">
-            <FeedIcon name="bell" />
-            <span>{t('notificationInbox.newTitle')}</span>
+            <FeedIcon name={isChat ? 'chat' : 'bell'} />
+            <span>{t(isChat ? 'notificationInbox.messageTitle' : 'notificationInbox.newTitle')}</span>
             {queue.length > 1 && (
               <span className="notifications-center-toast-more">+{queue.length - 1}</span>
             )}

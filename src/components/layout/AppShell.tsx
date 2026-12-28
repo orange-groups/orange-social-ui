@@ -58,13 +58,11 @@ function MobileSearch({ query }: { query: string }) {
 export function AppShell() {
   const { user } = useSession()
   if (!user) return <GuestLayout />
-  return <NotificationsProvider key={user.id}>
-    <div className="orange-feed">
-      <ChatRealtimeProvider>
-        <MemberLayout />
-      </ChatRealtimeProvider>
-    </div>
-  </NotificationsProvider>
+  return <ChatRealtimeProvider key={user.id}>
+    <NotificationsProvider>
+      <div className="orange-feed"><MemberLayout /></div>
+    </NotificationsProvider>
+  </ChatRealtimeProvider>
 }
 
 function GuestLayout() {

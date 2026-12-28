@@ -122,6 +122,8 @@
     "friendAccepted": "{{name}} accepted your friend request.",
     "reaction": "{{name}} reacted to your post.",
     "comment": "{{name}} commented on your post.",
+    "messageTitle": "New message",
+    "incomingMessage": "{{name}} sent you a message.",
     "newTitle": "New notification",
     "view": "View",
     "dismiss": "Dismiss notification"
