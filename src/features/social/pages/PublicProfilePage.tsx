@@ -94,10 +94,10 @@ function PublicProfileView({ userId }: { userId: string }) {
 
             <div className="profile-actions">
               {profile.relationship.status !== 'self' && <div className="profile-relationship-actions">
-                {user
+                {!isFriend && (user
                   ? <FollowButton key={user.id} userId={profile.id} name={profile.fullName}
                     isFollowing={profile.isFollowing} onChange={updateFollow} />
-                  : <Link to="/login" state={{ from: `/profile/${profile.id}` }} className="feed-primary">{t('follow.add')}</Link>}
+                  : <Link to="/login" state={{ from: `/profile/${profile.id}` }} className="feed-primary">{t('follow.add')}</Link>)}
                 <Link to={`/chat?with=${encodeURIComponent(profile.id)}`} className="profile-btn profile-chat"
                   title={t('chat.open')} aria-label={t('chat.open')}>
                   <FeedIcon name="chat" /><span>{t('chat.open')}</span>
